@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Deploy REVVUP — Production Deployment Guide</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap');
+    *, *::before, *::after { box-sizing: border-box; margin:0; padding:0; }
+    :root {
+      --bg: #0F172A; --surface: #1E293B; --border: rgba(255,255,255,.08);
+      --text: #F1F5F9; --muted: rgba(255,255,255,.5);
+      --blue: #3B82F6; --green: #10B981; --amber: #F59E0B; --red: #EF4444;
+    }
+    html { scroll-behavior: smooth; }
+    body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); line-height:1.7; }
+    a { color:var(--blue); }
+    code, .code { font-family:'JetBrains Mono',monospace; }
+
+    /* Layout */
+    .shell { display:flex; min-height:100vh; }
+    .toc { width:240px; flex-shrink:0; background:var(--surface); border-right:1px solid var(--border); position:fixed; top:0; bottom:0; overflow-y:auto; padding:24px 0; }
+    .toc-logo { padding:0 20px 20px; border-bottom:1px solid var(--border); margin-bottom:16px; }
+    .toc-logo-text { font-family:'Outfit',sans-serif; font-size:18px; font-weight:800; color:white; display:flex; align-items:center; gap:8px; }
+    .toc-logo-icon { width:28px;height:28px;background:var(--blue);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px; }
+    .toc-label { font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);padding:10px 20px 4px; }
+    .toc a { display:block;padding:7px 20px;font-size:13px;color:var(--muted);text-decoration:none;transition:all .15s;border-left:2px solid transparent; }
+    .toc a:hover { color:var(--text);background:rgba(255,255,255,.04);border-left-color:rgba(255,255,255,.2); }
+    .toc a.active { color:var(--blue);border-left-color:var(--blue);background:rgba(59,130,246,.08); }
+    .content { margin-left:240px; max-width:800px; padding:48px 5% 96px; }
+
+    /* Headings */
+    h1 { font-family:'Outfit',sans-serif;font-size:40px;font-weight:800;letter-spacing:-1.5px;margin-bottom:12px;line-height:1.1; }
+    h1 em { font-style:normal;color:var(--blue); }
+    h2 { font-family:'Outfit',sans-serif;font-size:26px;font-weight:800;margin:48px 0 16px;padding-top:24px;border-top:1px solid var(--border);scroll-margin-top:24px; }
+    h3 { font-family:'Outfit',sans-serif;font-size:18px;font-weight:700;margin:28px 0 10px; }
+    p { color:rgba(255,255,255,.75);margin-bottom:14px;font-size:15px; }
+    ul, ol { color:rgba(255,255,255,.75);padding-left:20px;margin-bottom:14px; }
+    li { margin-bottom:6px;font-size:15px; }
+
+    /* Code blocks */
+    .code-block {
+      background:#0D1117; border:1px solid var(--border);
+      border-radius:10px; overflow:hidden; margin:16px 0;
+    }
+    .code-header { display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:rgba(255,255,255,.04);border-bottom:1px solid var(--border); }
+    .code-lang { font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted); }
+    .code-copy { font-size:12px;background:rgba(255,255,255,.08);border:none;color:rgba(255,255,255,.6);padding:4px 10px;border-radius:5px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s; }
+    .code-copy:hover { background:rgba(255,255,255,.15);color:white; }
+    pre { padding:20px; overflow-x:auto; font-size:13px; line-height:1.7; }
+    pre code { color:#E2E8F0; }
+    .hl-comment { color:#6B7280; }
+    .hl-key { color:#93C5FD; }
+    .hl-val { color:#86EFAC; }
+    .hl-cmd { color:#FCD34D; }
+    .hl-str { color:#FDA4AF; }
+    .hl-flag { color:#C4B5FD; }
+
+    /* Callouts */
+    .callout { border-radius:10px; padding:16px 18px; margin:18px 0; display:flex; gap:12px; font-size:14px; }
+    .callout-icon { font-size:20px; flex-shrink:0; line-height:1.4; }
+    .callout-body { flex:1; }
+    .callout-body strong { display:block; margin-bottom:4px; }
+    .callout.info { background:rgba(59,130,246,.12); border:1px solid rgba(59,130,246,.25); }
+    .callout.success { background:rgba(16,185,129,.1); border:1px solid rgba(16,185,129,.25); }
+    .callout.warn { background:rgba(245,158,11,.1); border:1px solid rgba(245,158,11,.25); }
+    .callout.danger { background:rgba(239,68,68,.1); border:1px solid rgba(239,68,68,.25); }
+
+    /* Step cards */
+    .step-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:20px; margin:14px 0; display:flex; gap:16px; }
+    .step-num { width:32px;height:32px;border-radius:50%;background:var(--blue);color:white;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0; }
+    .step-body h4 { font-size:15px;font-weight:700;margin-bottom:4px;color:white; }
+    .step-body p { margin:0;font-size:13px;color:var(--muted); }
+
+    /* Platform cards */
+    .platform-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:16px 0; }
+    .platform-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:20px; }
+    .platform-card h3 { margin-top:0; font-size:17px; display:flex; align-items:center; gap:8px; }
+    .rec-badge { font-size:11px;font-weight:700;background:rgba(16,185,129,.2);color:#34D399;padding:2px 8px;border-radius:100px; }
+    .platform-card ul { margin-bottom:0; }
+
+    /* Env var table */
+    .env-table { width:100%;border-collapse:collapse;margin:16px 0;font-size:13px; }
+    .env-table th { text-align:left;padding:10px 14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);border-bottom:1px solid var(--border); }
+    .env-table td { padding:11px 14px;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:top; }
+    .env-table tr:last-child td { border-bottom:none; }
+    .env-key { font-family:'JetBrains Mono',monospace;color:#93C5FD;font-size:12px; }
+    .env-req { color:var(--red);font-size:11px;font-weight:700; }
+    .env-opt { color:var(--muted);font-size:11px; }
+
+    /* Checklist */
+    .checklist { list-style:none; padding:0; }
+    .checklist li { display:flex; align-items:flex-start; gap:10px; padding:8px 0; border-bottom:1px solid var(--border); font-size:14px; }
+    .checklist li:last-child { border-bottom:none; }
+    .check-box { width:20px;height:20px;border:2px solid rgba(255,255,255,.2);border-radius:4px;flex-shrink:0;margin-top:2px;cursor:pointer;transition:all .15s; }
+    .check-box.checked { background:var(--green);border-color:var(--green); }
+    .check-box.checked::after { content:'✓';color:white;font-size:12px;display:flex;align-items:center;justify-content:center; }
+
+    /* Badge */
+    .badge { display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:100px;font-size:12px;font-weight:700; }
+    .badge-blue { background:rgba(59,130,246,.2);color:#93C5FD; }
+    .badge-green { background:rgba(16,185,129,.2);color:#34D399; }
+    .badge-amber { background:rgba(245,158,11,.2);color:#FCD34D; }
+
+    @media(max-width:768px) { .toc{display:none} .content{margin-left:0} .platform-grid{grid-template-columns:1fr} }
+  </style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- TABLE OF CONTENTS -->
+  <nav class="toc">
+    <div class="toc-logo">
+      <div class="toc-logo-text"><div class="toc-logo-icon">⚡</div> REVVUP</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px">Deployment Guide</div>
+    </div>
+    <div class="toc-label">Getting Started</div>
+    <a href="#overview">Overview</a>
+    <a href="#prereqs">Prerequisites</a>
+    <a href="#local">Run Locally</a>
+    <div class="toc-label">Deploy</div>
+    <a href="#railway">Railway ⭐</a>
+    <a href="#render">Render</a>
+    <a href="#vps">VPS / Ubuntu</a>
+    <a href="#fly">Fly.io</a>
+    <div class="toc-label">Integrate</div>
+    <a href="#razorpay">Razorpay</a>
+    <a href="#email">Email (SMTP)</a>
+    <a href="#sms">SMS (MSG91)</a>
+    <div class="toc-label">Production</div>
+    <a href="#env">Environment Vars</a>
+    <a href="#admin">Admin Setup</a>
+    <a href="#domain">Custom Domain</a>
+    <a href="#checklist">Go-Live Checklist</a>
+  </nav>
+
+  <!-- CONTENT -->
+  <main class="content">
+
+    <div style="margin-bottom:40px">
+      <div style="display:inline-flex;align-items:center;gap:6px;background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.3);border-radius:100px;padding:5px 12px;font-size:12px;font-weight:700;color:#34D399;margin-bottom:16px">
+        ✓ Zero npm dependencies · Pure Node.js · Deploy anywhere
+      </div>
+      <h1>Deploy <em>REVVUP</em> to Production</h1>
+      <p style="font-size:16px;color:rgba(255,255,255,.6)">From your laptop to a live URL in under 10 minutes. Step-by-step for Railway, Render, VPS, and Fly.io.</p>
+    </div>
+
+    <!-- ── OVERVIEW ─────────────────────────────── -->
+    <h2 id="overview">Overview</h2>
+    <p>REVVUP is a single <code>server.js</code> file with zero npm dependencies. It serves static HTML files and a REST API from the same process. Data is stored in JSON files in the <code>/db</code> folder.</p>
+
+    <div class="callout info">
+      <div class="callout-icon">💡</div>
+      <div class="callout-body">
+        <strong>JSON → PostgreSQL for production</strong>
+        The JSON file store works great for development and MVP. When you hit ~500 concurrent users, swap <code>readDB</code>/<code>writeDB</code> in server.js to use <code>pg</code> (PostgreSQL). The schema maps 1:1.
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0">
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;text-align:center">
+        <div style="font-size:28px;margin-bottom:8px">📁</div>
+        <div style="font-weight:700;font-size:14px;color:white">Files</div>
+        <div style="font-size:12px;color:var(--muted)">server.js + public/</div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;text-align:center">
+        <div style="font-size:28px;margin-bottom:8px">🚀</div>
+        <div style="font-weight:700;font-size:14px;color:white">Start Command</div>
+        <div style="font-size:12px;color:var(--muted)">node server.js</div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;text-align:center">
+        <div style="font-size:28px;margin-bottom:8px">🔌</div>
+        <div style="font-weight:700;font-size:14px;color:white">Port</div>
+        <div style="font-size:12px;color:var(--muted)">$PORT or 3000</div>
+      </div>
+    </div>
+
+    <!-- ── PREREQS ─────────────────────────────── -->
+    <h2 id="prereqs">Prerequisites</h2>
+    <p>You need only two things installed locally:</p>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">bash</span><button class="code-copy" onclick="copy(this)">Copy</button></div>
+      <pre><code><span class="hl-comment"># Check Node.js version (need v16+)</span>
+<span class="hl-cmd">node</span> <span class="hl-flag">--version</span>
+<span class="hl-comment"># v22.x ✓</span>
+
+<span class="hl-comment"># Check Git</span>
+<span class="hl-cmd">git</span> <span class="hl-flag">--version</span></code></pre>
+    </div>
+    <p>If you don't have Node.js: <a href="https://nodejs.org">nodejs.org</a> → Download LTS.</p>
+
+    <!-- ── LOCAL ──────────────────────────────── -->
+    <h2 id="local">Run Locally</h2>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">bash</span><button class="code-copy" onclick="copy(this)">Copy</button></div>
+      <pre><code><span class="hl-comment"># 1. Extract the zip / enter the folder</span>
+<span class="hl-cmd">cd</span> revvup
+
+<span class="hl-comment"># 2. Start the server (no install needed)</span>
+<span class="hl-cmd">node</span> server.js
+
+<span class="hl-comment"># Output:</span>
+<span class="hl-comment"># 🚀 REVVUP running at http://localhost:3000</span>
+<span class="hl-comment"># ✅ Database seeded with sample data</span></code></pre>
+    </div>
+    <p>Open <a href="http://localhost:3000">http://localhost:3000</a>. Login: phone <code>9876543210</code> / password <code>password123</code>.</p>
+
+    <!-- ── RAILWAY ────────────────────────────── -->
+    <h2 id="railway">Deploy to Railway <span class="rec-badge">Recommended</span></h2>
+    <p>Railway is the fastest path from code to live URL. Free tier includes 500 hours/month. Takes about 3 minutes.</p>
+
+    <div class="step-card"><div class="step-num">1</div><div class="step-body"><h4>Push to GitHub</h4><p>Create a new repo and push your revvup folder.</p></div></div>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">bash</span><button class="code-copy" onclick="copy(this)">Copy</button></div>
+      <pre><code><span class="hl-cmd">cd</span> revvup
+<span class="hl-cmd">git</span> init
+<span class="hl-cmd">git</span> add .
+<span class="hl-cmd">git</span> commit <span class="hl-flag">-m</span> <span class="hl-str">"Initial commit"</span>
+<span class="hl-comment"># Create repo at github.com, then:</span>
+<span class="hl-cmd">git</span> remote add origin https://github.com/YOUR_USERNAME/revvup.git
+<span class="hl-cmd">git</span> push <span class="hl-flag">-u</span> origin main</code></pre>
+    </div>
+
+    <div class="step-card"><div class="step-num">2</div><div class="step-body"><h4>Create Railway project</h4><p>Go to <a href="https://railway.app">railway.app</a> → New Project → Deploy from GitHub → select your repo.</p></div></div>
+
+    <div class="step-card"><div class="step-num">3</div><div class="step-body"><h4>Railway auto-detects Node.js</h4><p>It will find server.js and run <code>node server.js</code> automatically. No configuration needed.</p></div></div>
+
+    <div class="step-card"><div class="step-num">4</div><div class="step-body"><h4>Add environment variables</h4><p>Railway dashboard → Variables tab → Add all variables from the Environment Variables section below.</p></div></div>
+
+    <div class="step-card"><div class="step-num">5</div><div class="step-body"><h4>Get your URL</h4><p>Settings → Networking → Generate Domain. Your app is live at <code>revvup-xyz.railway.app</code>.</p></div></div>
+
+    <div class="callout warn">
+      <div class="callout-icon">⚠️</div>
+      <div class="callout-body">
+        <strong>Persistent storage on Railway</strong>
+        Railway containers reset on redeploy — your <code>db/*.json</code> files will be wiped. For production, either (a) use Railway's PostgreSQL add-on and upgrade the DB layer, or (b) mount a Volume in Railway settings pointed to <code>/app/db</code>.
+      </div>
+    </div>
+
+    <!-- ── RENDER ──────────────────────────────── -->
+    <h2 id="render">Deploy to Render</h2>
+    <p>Render's free tier runs 24/7 (with cold starts after 15 min idle). Good for MVPs.</p>
+
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">render.yaml — add to repo root</span><button class="code-copy" onclick="copy(this)">Copy</button></div>
+      <pre><code><span class="hl-key">services</span>:
+  - <span class="hl-key">type</span>: <span class="hl-val">web</span>
+    <span class="hl-key">name</span>: <span class="hl-val">revvup</span>
+    <span class="hl-key">env</span>: <span class="hl-val">node</span>
+    <span class="hl-key">buildCommand</span>: <span class="hl-val">echo "No build needed"</span>
+    <span class="hl-key">startCommand</span>: <span class="hl-val">node server.js</span>
+    <span class="hl-key">disk</span>:
+      <span class="hl-key">name</span>: <span class="hl-val">revvup-db</span>
+      <span class="hl-key">mountPath</span>: <span class="hl-val">/opt/render/project/src/db</span>
+      <span class="hl-key">sizeGB</span>: <span class="hl-val">1</span>
+    <span class="hl-key">envVars</span>:
+      - <span class="hl-key">key</span>: <span class="hl-val">PORT</span>
+        <span class="hl-key">value</span>: <span class="hl-val">10000</span></code></pre>
+    </div>
+
+    <p>Push to GitHub → <a href="https://render.com">render.com</a> → New → Web Service → Connect repo → Deploy. The <code>disk</code> block gives you a persistent volume for JSON files.</p>
+
+    <!-- ── VPS ────────────────────────────────── -->
+    <h2 id="vps">Deploy to VPS (DigitalOcean / AWS / Hetzner)</h2>
+    <p>Full control. A ₹500/month Hetzner CX11 (or $6 DigitalOcean Droplet) handles thousands of concurrent users.</p>
+
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">bash — on your server</span><button class="code-copy" onclick="copy(this)">Copy</button></div>
+      <pre><code><span class="hl-comment"># 1. Install Node.js (Ubuntu/Debian)</span>
+<span class="hl-cmd">curl</span> <span class="hl-flag">-fsSL</span> https://deb.nodesource.com/setup_20.x | sudo <span class="hl-cmd">bash</span> <span class="hl-flag">-</span>
+<span class="hl-cmd">sudo</span> apt-get install <span class="hl-flag">-y</span> nodejs
+
+<span class="hl-comment"># 2. Install PM2 process manager</span>
+<span class="hl-cmd">sudo</span> npm install <span class="hl-flag">-g</span> pm2
+
+<span class="hl-comment"># 3. Clone your repo</span>
+<span class="hl-cmd">git</span> clone https://github.com/YOUR_USERNAME/revvup.git
+<span class="hl-cmd">cd</span> revvup
+
+<span class="hl-comment"># 4. Create .env file with your variables</span>
+<span class="hl-cmd">nano</span> .env
+
+<span class="hl-comment"># 5. Start with PM2</span>
+<span class="hl-cmd">pm2</span> start server.js <span class="hl-flag">--name</span> revvup <span class="hl-flag">--env</span> production
+<span class="hl-cmd">pm2</span> save
+<span class="hl-cmd">pm2</span> startup   <span class="hl-comment"># auto-start on reboot</span>
+
+<span class="hl-comment"># 6. Watch logs</span>
+<span class="hl-cmd">pm2</span> logs revvup</code></pre>
+    </div>
+
+    <h3>Nginx Reverse Proxy (HTTPS)</h3>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">nginx config — /etc/nginx/sites-available/revvup</span><button class="code-copy" onclick="copy(this)">Copy</button></div>
+      <pre><code>server {
+    listen 80;
+    server_name <span class="hl-str">yourdomain.com</span> www.<span class="hl-str">yourdomain.com</span>;
+
+    location / {
+        proxy_pass         http://localhost:3000;
+        proxy_http_version 1.1;
+        proxy_set_header   Upgrade $http_upgrade;
+        proxy_set_header   Connection 'upgrade';
+        proxy_set_header   Host $host;
+        proxy_set_header   X-Real-IP $remote_addr;
+        proxy_cache_bypass $http_upgrade;
+    }
+}</code></pre>
+    </div>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">bash</span><button class="code-copy" onclick="copy(this)">Copy</button></div>
+      <pre><code><span class="hl-comment"># Enable site + free SSL via Certbot</span>
+<span class="hl-cmd">sudo</span> ln <span class="hl-flag">-s</span> /etc/nginx/sites-available/revvup /etc/nginx/sites-enabled/
+<span class="hl-cmd">sudo</span> apt install <span class="hl-flag">-y</span> certbot python3-certbot-nginx
+<span class="hl-cmd">sudo</span> certbot <span class="hl-flag">--nginx</span> <span class="hl-flag">-d</span> yourdomain.com <span class="hl-flag">-d</span> www.yourdomain.com
+<span class="hl-cmd">sudo</span> nginx <span class="hl-flag">-t</span> && sudo <span class="hl-cmd">systemctl</span> reload nginx</code></pre>
+    </div>
+
+    <!-- ── FLY.IO ──────────────────────────────── -->
+    <h2 id="fly">Deploy to Fly.io</h2>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">fly.toml — add to repo root</span><button class="code-copy" onclick="copy(this)">Copy</button></div>
+      <pre><code><span class="hl-key">app</span> = <span class="hl-str">"revvup"</span>
+<span class="hl-key">primary_region</span> = <span class="hl-str">"bom"</span>   <span class="hl-comment"># Mumbai region</span>
+
+[<span class="hl-key">build</span>]
+  <span class="hl-key">builder</span> = <span class="hl-str">"heroku/buildpacks:20"</span>
+
+[<span class="hl-key">http_service</span>]
+  <span class="hl-key">internal_port</span> = <span class="hl-val">3000</span>
+  <span class="hl-key">force_https</span>   = <span class="hl-val">true</span>
+  <span class="hl-key">auto_stop_machines</span>  = <span class="hl-val">true</span>
+  <span class="hl-key">auto_start_machines</span> = <span class="hl-val">true</span>
+
+[<span class="hl-key">mounts</span>]
+  <span class="hl-key">source</span>      = <span class="hl-str">"revvup_data"</span>
+  <span class="hl-key">destination</span> = <span class="hl-str">"/app/db"</span></code></pre>
+    </div>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">bash</span><button class="code-copy" onclick="copy(this)">Copy</button></div>
+      <pre><code><span class="hl-cmd">flyctl</span> auth login
+<span class="hl-cmd">flyctl</span> volumes create revvup_data <span class="hl-flag">--region</span> bom <span class="hl-flag">--size</span> 1
+<span class="hl-cmd">flyctl</span> deploy
+<span class="hl-cmd">flyctl</span> secrets set <span class="hl-key">RAZORPAY_KEY_ID</span>=<span class="hl-val">rzp_live_xxx</span> <span class="hl-key">RAZORPAY_KEY_SECRET</span>=<span class="hl-val">xxx</span></code></pre>
+    </div>
+
+    <!-- ── RAZORPAY ────────────────────────────── -->
+    <h2 id="razorpay">Razorpay Integration</h2>
+    <p>Razorpay handles the payment checkout. REVVUP's escrow logic is already implemented — you just need to plug in your keys.</p>
+
+    <div class="step-card"><div class="step-num">1</div><div class="step-body"><h4>Create Razorpay Account</h4><p>Sign up at <a href="https://dashboard.razorpay.com">dashboard.razorpay.com</a>. Business KYC takes 1–2 days.</p></div></div>
+    <div class="step-card"><div class="step-num">2</div><div class="step-body"><h4>Get API Keys</h4><p>Dashboard → Settings → API Keys → Generate Key. Copy Key ID and Key Secret.</p></div></div>
+    <div class="step-card"><div class="step-num">3</div><div class="step-body"><h4>Set environment variables</h4><p>Never hardcode keys. Set them as env vars on your platform.</p></div></div>
+
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">env</span><button class="code-copy" onclick="copy(this)">Copy</button></div>
+      <pre><code><span class="hl-comment"># Test keys (use during development)</span>
+<span class="hl-key">RAZORPAY_KEY_ID</span>=<span class="hl-val">rzp_test_xxxxxxxxxxxxxxxxxxxx</span>
+<span class="hl-key">RAZORPAY_KEY_SECRET</span>=<span class="hl-val">xxxxxxxxxxxxxxxxxxxxxxxxxxxx</span>
+
+<span class="hl-comment"># Live keys (production only)</span>
+<span class="hl-key">RAZORPAY_KEY_ID</span>=<span class="hl-val">rzp_live_xxxxxxxxxxxxxxxxxxxx</span>
+<span class="hl-key">RAZORPAY_KEY_SECRET</span>=<span class="hl-val">xxxxxxxxxxxxxxxxxxxxxxxxxxxx</span></code></pre>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-icon">✓</div>
+      <div class="callout-body">
+        <strong>Already implemented in server.js</strong>
+        <code>POST /api/payment/create-order</code> creates a Razorpay order. <code>POST /api/payment/verify</code> verifies the HMAC-SHA256 signature and moves funds to escrow. <code>POST /api/payment/release</code> releases escrow to seller. All you need are the keys.
+      </div>
+    </div>
+
+    <h3>Razorpay Webhook (optional but recommended)</h3>
+    <p>For reliability, configure a webhook in Razorpay Dashboard → Settings → Webhooks → Add New Webhook. Use <code>https://yourdomain.com/api/payment/verify</code> and subscribe to <code>payment.captured</code>.</p>
+
+    <!-- ── EMAIL ───────────────────────────────── -->
+    <h2 id="email">Email Notifications (SMTP)</h2>
+    <p>REVVUP logs emails to console when SMTP is not configured. To send real emails, set these variables:</p>
+
+    <div class="platform-grid">
+      <div class="platform-card">
+        <h3>📧 Gmail <span class="rec-badge">Free</span></h3>
+        <ol style="font-size:13px;color:var(--muted)">
+          <li>Enable 2-Factor Auth on Google Account</li>
+          <li>Account → Security → App Passwords</li>
+          <li>Select "Mail" → Generate</li>
+          <li>Use the 16-char password as SMTP_PASS</li>
+        </ol>
+      </div>
+      <div class="platform-card">
+        <h3>📨 Brevo (ex-Sendinblue)</h3>
+        <ul style="font-size:13px;color:var(--muted)">
+          <li>300 free emails/day</li>
+          <li>SMTP_HOST: smtp-relay.brevo.com</li>
+          <li>SMTP_PORT: 587</li>
+          <li>Good for transactional email</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">env</span><button class="code-copy" onclick="copy(this)">Copy</button></div>
+      <pre><code><span class="hl-key">SMTP_HOST</span>=<span class="hl-val">smtp.gmail.com</span>
+<span class="hl-key">SMTP_PORT</span>=<span class="hl-val">587</span>
+<span class="hl-key">SMTP_USER</span>=<span class="hl-val">yourname@gmail.com</span>
+<span class="hl-key">SMTP_PASS</span>=<span class="hl-val">xxxx xxxx xxxx xxxx</span>   <span class="hl-comment"># 16-char App Password</span>
+<span class="hl-key">SMTP_FROM</span>=<span class="hl-val">REVVUP &lt;yourname@gmail.com&gt;</span></code></pre>
+    </div>
+
+    <!-- ── SMS ────────────────────────────────── -->
+    <h2 id="sms">SMS Notifications (MSG91)</h2>
+    <p>MSG91 is the standard Indian SMS provider. Transactional SMS requires DLT registration (mandatory by TRAI).</p>
+
+    <div class="step-card"><div class="step-num">1</div><div class="step-body"><h4>Register at MSG91</h4><p><a href="https://msg91.com">msg91.com</a> → Sign Up → Complete business verification.</p></div></div>
+    <div class="step-card"><div class="step-num">2</div><div class="step-body"><h4>DLT Registration</h4><p>Register your sender ID and templates on the DLT platform (Vodafone, Airtel, or BSNL portal). Takes 2–5 days. Required for transactional SMS in India.</p></div></div>
+    <div class="step-card"><div class="step-num">3</div><div class="step-body"><h4>Create a Flow</h4><p>MSG91 Dashboard → Flow → Create Flow for each notification type (inquiry, payment, inspection).</p></div></div>
+
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">env</span><button class="code-copy" onclick="copy(this)">Copy</button></div>
+      <pre><code><span class="hl-key">MSG91_AUTH_KEY</span>=<span class="hl-val">xxxxxxxxxxxxxxxxxxxxxx</span>
+<span class="hl-key">MSG91_SENDER_ID</span>=<span class="hl-val">REVVUP</span>
+<span class="hl-key">MSG91_TEMPLATE_ID</span>=<span class="hl-val">your_flow_template_id</span></code></pre>
+    </div>
+
+    <!-- ── ENV VARS ───────────────────────────── -->
+    <h2 id="env">All Environment Variables</h2>
+    <table class="env-table">
+      <thead><tr><th>Variable</th><th>Description</th><th>Required?</th></tr></thead>
+      <tbody>
+        <tr><td class="env-key">PORT</td><td>HTTP port to listen on</td><td><span class="env-opt">Optional (default: 3000)</span></td></tr>
+        <tr><td class="env-key">RAZORPAY_KEY_ID</td><td>Razorpay Key ID (rzp_test_... or rzp_live_...)</td><td><span class="env-req">Required for payments</span></td></tr>
+        <tr><td class="env-key">RAZORPAY_KEY_SECRET</td><td>Razorpay Key Secret for signature verification</td><td><span class="env-req">Required for payments</span></td></tr>
+        <tr><td class="env-key">SMTP_HOST</td><td>SMTP server hostname (e.g. smtp.gmail.com)</td><td><span class="env-opt">Optional</span></td></tr>
+        <tr><td class="env-key">SMTP_PORT</td><td>SMTP port (587 for TLS, 465 for SSL)</td><td><span class="env-opt">Optional (default: 587)</span></td></tr>
+        <tr><td class="env-key">SMTP_USER</td><td>SMTP username / email address</td><td><span class="env-opt">Optional</span></td></tr>
+        <tr><td class="env-key">SMTP_PASS</td><td>SMTP password or app password</td><td><span class="env-opt">Optional</span></td></tr>
+        <tr><td class="env-key">SMTP_FROM</td><td>From address (e.g. REVVUP &lt;no-reply@yourdomain.com&gt;)</td><td><span class="env-opt">Optional</span></td></tr>
+        <tr><td class="env-key">MSG91_AUTH_KEY</td><td>MSG91 authentication key</td><td><span class="env-opt">Optional</span></td></tr>
+        <tr><td class="env-key">MSG91_SENDER_ID</td><td>SMS sender ID (DLT registered)</td><td><span class="env-opt">Optional</span></td></tr>
+        <tr><td class="env-key">MSG91_TEMPLATE_ID</td><td>MSG91 flow template ID</td><td><span class="env-opt">Optional</span></td></tr>
+      </tbody>
+    </table>
+
+    <!-- ── ADMIN ──────────────────────────────── -->
+    <h2 id="admin">Admin Account Setup</h2>
+    <p>After deployment, create the admin account. This can only be done once.</p>
+
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">bash — one-time setup</span><button class="code-copy" onclick="copy(this)">Copy</button></div>
+      <pre><code><span class="hl-comment"># Create admin account via API</span>
+<span class="hl-cmd">curl</span> <span class="hl-flag">-X</span> POST https://yourdomain.com/api/admin/seed-admin \
+  <span class="hl-flag">-H</span> <span class="hl-str">"Content-Type: application/json"</span> \
+  <span class="hl-flag">-d</span> <span class="hl-str">'{"password":"YourStrongPassword123!"}'</span>
+
+<span class="hl-comment"># Response: {"message":"Admin created. Phone: 0000000000"}</span>
+<span class="hl-comment"># Login: phone=0000000000, password=YourStrongPassword123!</span></code></pre>
+    </div>
+
+    <p>Then navigate to <code>https://yourdomain.com/admin.html</code> and log in.</p>
+
+    <!-- ── CUSTOM DOMAIN ──────────────────────── -->
+    <h2 id="domain">Custom Domain</h2>
+
+    <div class="platform-grid">
+      <div class="platform-card">
+        <h3>Railway</h3>
+        <ul style="font-size:13px;color:var(--muted)">
+          <li>Project → Settings → Networking</li>
+          <li>Add custom domain</li>
+          <li>Add CNAME record in your DNS pointing to Railway URL</li>
+          <li>SSL auto-provisioned by Railway</li>
+        </ul>
+      </div>
+      <div class="platform-card">
+        <h3>VPS + Nginx</h3>
+        <ul style="font-size:13px;color:var(--muted)">
+          <li>Point domain A record to your server IP</li>
+          <li>Update nginx <code>server_name</code></li>
+          <li>Run Certbot for free SSL</li>
+          <li>Full control over everything</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Recommended Indian Domain Registrars</h3>
+    <p>GoDaddy India, BigRock, or Namecheap for <code>.in</code> / <code>.co.in</code> domains. A <code>revvup.in</code> domain costs ~₹600/year.</p>
+
+    <!-- ── CHECKLIST ──────────────────────────── -->
+    <h2 id="checklist">Go-Live Checklist</h2>
+    <p>Click each item to check it off before going live:</p>
+
+    <ul class="checklist" id="checklist">
+      <li><div class="check-box" onclick="check(this)"></div><div><strong>App deployed and accessible</strong> — visit your URL and confirm homepage loads</div></li>
+      <li><div class="check-box" onclick="check(this)"></div><div><strong>Admin account created</strong> — POST /api/admin/seed-admin and log in</div></li>
+      <li><div class="check-box" onclick="check(this)"></div><div><strong>Demo seed data cleared</strong> — delete db/*.json files to start fresh</div></li>
+      <li><div class="check-box" onclick="check(this)"></div><div><strong>Razorpay keys set</strong> — use live keys (rzp_live_...) not test keys</div></li>
+      <li><div class="check-box" onclick="check(this)"></div><div><strong>Test a payment end-to-end</strong> — create listing → pay → escrow → release</div></li>
+      <li><div class="check-box" onclick="check(this)"></div><div><strong>Email notifications working</strong> — set SMTP vars and send a test inquiry</div></li>
+      <li><div class="check-box" onclick="check(this)"></div><div><strong>SMS configured</strong> — MSG91 DLT registration complete</div></li>
+      <li><div class="check-box" onclick="check(this)"></div><div><strong>Custom domain connected</strong> — SSL certificate active (green padlock)</div></li>
+      <li><div class="check-box" onclick="check(this)"></div><div><strong>Persistent storage configured</strong> — db/ folder mounted on a volume (not ephemeral)</div></li>
+      <li><div class="check-box" onclick="check(this)"></div><div><strong>Backup scheduled</strong> — daily cron to copy db/*.json to S3 or GCS</div></li>
+      <li><div class="check-box" onclick="check(this)"></div><div><strong>Privacy Policy and Terms pages</strong> — required by Razorpay and by law</div></li>
+      <li><div class="check-box" onclick="check(this)"></div><div><strong>GST registration</strong> — if collecting payments, GST registration required in India</div></li>
+    </ul>
+
+    <div class="callout success" style="margin-top:32px">
+      <div class="callout-icon">🚀</div>
+      <div class="callout-body">
+        <strong>You're live!</strong>
+        Share your URL, post in startup communities, and reach out to restaurant and gym associations in your city for the first wave of listings. Supply-first — your first goal is 50 active listings before any paid marketing.
+      </div>
+    </div>
+
+    <div style="text-align:center;padding:40px 0;color:var(--muted);font-size:13px">
+      REVVUP · Built with Node.js · Zero dependencies · Deploy anywhere<br/>
+      Questions? check the README.md in your project folder.
+    </div>
+
+  </main>
+</div>
+
+<script>
+  function copy(btn) {
+    const code = btn.closest('.code-block').querySelector('pre').textContent;
+    navigator.clipboard.writeText(code).then(() => {
+      btn.textContent = 'Copied!';
+      btn.style.color = '#34D399';
+      setTimeout(() => { btn.textContent = 'Copy'; btn.style.color = ''; }, 1800);
+    });
+  }
+
+  function check(el) {
+    el.classList.toggle('checked');
+  }
+
+  // Highlight active TOC item on scroll
+  const sections = document.querySelectorAll('h2[id]');
+  const tocLinks  = document.querySelectorAll('.toc a[href^="#"]');
+  window.addEventListener('scroll', () => {
+    let current = '';
+    sections.forEach(s => { if (window.scrollY >= s.offsetTop - 80) current = s.id; });
+    tocLinks.forEach(a => {
+      a.classList.toggle('active', a.getAttribute('href') === '#' + current);
+    });
+  });
+</script>
+</body>
+</html>

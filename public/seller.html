@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Seller Profile — REVVUP</title>
+  <meta name="description" content="View seller ratings, reviews, and active equipment listings."/>
+  <meta property="og:title" content="Seller Profile — REVVUP"/>
+  <meta property="og:description" content="View seller ratings, reviews, and active equipment listings."/>
+  <meta property="og:type" content="website"/>
+  <meta property="og:site_name" content="REVVUP"/>
+  <meta name="twitter:card" content="summary_large_image"/>
+  <meta name="theme-color" content="#0E1420"/>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+  <link rel="stylesheet" href="/shared.css"/>
+  <style>
+    .seller-hero { background: var(--ink); padding: 44px 0 40px; color: white; }
+    .seller-hero-inner { display: flex; gap: 24px; align-items: center; }
+    .seller-avatar {
+      width: 82px; height: 82px; border-radius: 20px;
+      background: var(--accent); color: white;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--f-display); font-size: 34px; font-weight: 800; flex-shrink: 0;
+    }
+    .seller-name { font-family: var(--f-display); font-size: 28px; font-weight: 800; margin-bottom: 4px; }
+    .seller-biz { font-size: 15px; color: rgba(255,255,255,.6); margin-bottom: 10px; }
+    .seller-badges { display: flex; gap: 8px; flex-wrap: wrap; }
+    .sb {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.14);
+      border-radius: 100px; padding: 4px 12px; font-size: 12.5px; font-weight: 600;
+    }
+    .sb.verified { background: rgba(14,122,77,.22); border-color: rgba(14,122,77,.4); color: #6EE7B7; }
+
+    .seller-stats { display: flex; gap: 0; border-top: 1px solid rgba(255,255,255,.1); margin-top: 26px; padding-top: 20px; }
+    .ss { flex: 1; }
+    .ss + .ss { border-left: 1px solid rgba(255,255,255,.1); padding-left: 22px; }
+    .ss-num { font-family: var(--f-mono); font-size: 22px; font-weight: 600; }
+    .ss-label { font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase; color: rgba(255,255,255,.45); margin-top: 2px; }
+
+    .stars { color: var(--accent-bright); letter-spacing: 2px; }
+
+    .section { padding: 40px 0; }
+    .section h2 { font-size: 22px; font-weight: 800; margin-bottom: 20px; }
+
+    .review-card {
+      background: var(--white); border: 1px solid var(--steel);
+      border-radius: var(--radius-lg); padding: 20px; margin-bottom: 14px;
+    }
+    .review-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+    .review-avatar {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: var(--accent-soft); color: var(--accent-2);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 15px; flex-shrink: 0;
+    }
+    .review-stars { color: #E8A33D; font-size: 14px; letter-spacing: 1px; }
+    .review-body { font-size: 14.5px; line-height: 1.7; color: var(--ink); }
+    .review-item { font-family: var(--f-mono); font-size: 11.5px; color: var(--muted); margin-top: 8px; }
+  </style>
+</head>
+<body>
+<nav class="navbar" id="main-nav"></nav>
+
+<div class="page-wrap">
+  <div class="seller-hero">
+    <div class="container">
+      <div class="seller-hero-inner" id="sellerHero">
+        <div class="spinner"></div>
+      </div>
+      <div class="seller-stats" id="sellerStats"></div>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="section">
+      <h2 id="listingsHeading">Active Listings</h2>
+      <div class="grid-3" id="sellerListings"><div class="spinner"></div></div>
+    </div>
+
+    <div class="section" style="border-top:1px solid var(--steel)">
+      <h2>Reviews from Buyers</h2>
+      <div id="reviewsList"><div class="spinner"></div></div>
+    </div>
+  </div>
+</div>
+
+<footer class="footer" id="main-footer"></footer>
+<script src="/shared.js"></script>
+<script>
+  const sellerId = new URLSearchParams(location.search).get('id');
+
+  function starStr(n) { return '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n)); }
+
+  async function init() {
+    if (!sellerId) { toast('No seller specified', 'error'); return; }
+    try {
+      const d = await apiFetch(`/api/sellers/${sellerId}`);
+      const s = d.seller;
+      document.title = `${s.business_name || s.name} — REVVUP`;
+
+      document.getElementById('sellerHero').innerHTML = `
+        <div class="seller-avatar">${(s.business_name || s.name).charAt(0)}</div>
+        <div>
+          <div class="seller-name">${s.business_name || s.name}</div>
+          <div class="seller-biz">${s.name} · 📍 ${s.city || 'India'}</div>
+          <div class="seller-badges">
+            ${s.gst_verified ? '<span class="sb verified">✓ GST Verified</span>' : '<span class="sb">Unverified</span>'}
+            <span class="sb">Member since ${new Date(s.created_at).toLocaleDateString('en-IN',{month:'short',year:'numeric'})}</span>
+            ${d.rating.count ? `<span class="sb"><span class="stars">${starStr(d.rating.avg)}</span> ${d.rating.avg}</span>` : ''}
+          </div>
+          ${s.about ? `<p style="font-size:14px;color:rgba(255,255,255,.6);margin-top:12px;max-width:560px;line-height:1.6">${s.about}</p>` : ''}
+        </div>`;
+
+      document.getElementById('sellerStats').innerHTML = `
+        <div class="ss"><div class="ss-num">${d.listings.length}</div><div class="ss-label">Active Listings</div></div>
+        <div class="ss" style="padding-left:22px"><div class="ss-num">${d.sold_count}</div><div class="ss-label">Items Sold</div></div>
+        <div class="ss" style="padding-left:22px"><div class="ss-num">${d.rating.count ? d.rating.avg : '—'}</div><div class="ss-label">Avg Rating</div></div>
+        <div class="ss" style="padding-left:22px"><div class="ss-num">${d.rating.count}</div><div class="ss-label">Reviews</div></div>`;
+
+      document.getElementById('listingsHeading').textContent = `Active Listings (${d.listings.length})`;
+      document.getElementById('sellerListings').innerHTML = d.listings.length
+        ? d.listings.map(listingCardHTML).join('')
+        : '<p style="color:var(--muted);grid-column:1/-1">No active listings right now.</p>';
+
+      const rd = await apiFetch(`/api/reviews?seller_id=${sellerId}`);
+      document.getElementById('reviewsList').innerHTML = rd.reviews.length
+        ? rd.reviews.map(r => `
+          <div class="review-card">
+            <div class="review-head">
+              <div class="review-avatar">${r.buyer_name.charAt(0)}</div>
+              <div style="flex:1">
+                <div style="font-weight:700;font-size:14.5px">${r.buyer_name}</div>
+                <div class="review-stars">${starStr(r.rating)}</div>
+              </div>
+              ${r.verified_purchase ? '<span class="badge badge-green">✓ Verified Purchase</span>' : ''}
+            </div>
+            <div class="review-body">${r.comment}</div>
+            <div class="review-item">${r.listing_title} · ${fmtDate(r.created_at)}</div>
+          </div>`).join('')
+        : '<p style="color:var(--muted)">No reviews yet.</p>';
+
+      initReveal();
+    } catch(e) { toast(e.message, 'error'); }
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

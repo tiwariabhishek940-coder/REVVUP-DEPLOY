@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Secure Escrow Payment — REVVUP</title>
+  <meta name="description" content="Pay securely. Funds held in escrow until you confirm receipt."/>
+  <meta property="og:title" content="Secure Escrow Payment — REVVUP"/>
+  <meta property="og:description" content="Pay securely. Funds held in escrow until you confirm receipt."/>
+  <meta property="og:type" content="website"/>
+  <meta property="og:site_name" content="REVVUP"/>
+  <meta name="twitter:card" content="summary_large_image"/>
+  <meta name="theme-color" content="#0E1420"/>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+  <link rel="stylesheet" href="/shared.css"/>
+  <!-- Razorpay SDK — loads from CDN in production -->
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <style>
+    .pay-page { background:var(--bg); min-height:100vh; padding:48px 0 80px; }
+    .pay-wrap { max-width:680px; margin:0 auto; padding:0 5%; }
+
+    .pay-header { text-align:center; margin-bottom:40px; }
+    .pay-header h1 { font-family:var(--f-display);font-size:28px;font-weight:800;margin-bottom:6px; }
+    .pay-header p { color:var(--muted);font-size:15px; }
+
+    .equipment-card {
+      background:white; border:1px solid var(--border);
+      border-radius:var(--radius-lg); padding:20px;
+      display:flex; gap:16px; align-items:center;
+      margin-bottom:24px;
+    }
+    .eq-emoji { font-size:44px; flex-shrink:0; }
+    .eq-title { font-family:var(--f-display);font-size:17px;font-weight:700;margin-bottom:4px; }
+    .eq-meta { font-size:13px;color:var(--muted); }
+
+    /* Steps */
+    .pay-steps { display:flex;gap:0;margin-bottom:32px; }
+    .pay-step { flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative; }
+    .pay-step::after { content:'';position:absolute;top:16px;left:50%;width:100%;height:2px;background:var(--border);z-index:0; }
+    .pay-step:last-child::after { display:none; }
+    .step-circle { width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;z-index:1;border:2px solid var(--border);background:white;color:var(--muted);transition:all .3s; }
+    .step-circle.done { background:var(--success);border-color:var(--success);color:white; }
+    .step-circle.active { background:var(--primary);border-color:var(--primary);color:white; }
+    .step-lbl { font-size:11px;font-weight:600;color:var(--muted);text-align:center; }
+
+    /* Price breakdown */
+    .price-breakdown { background:white;border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;margin-bottom:20px; }
+    .pb-row { display:flex;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--border);font-size:14px; }
+    .pb-row:last-child { border-bottom:none; }
+    .pb-label { color:var(--muted); }
+    .pb-total { display:flex;justify-content:space-between;padding:16px 20px;background:var(--text);color:white; }
+    .pb-total-label { font-size:15px;font-weight:600; }
+    .pb-total-val { font-family:var(--f-display);font-size:22px;font-weight:800; }
+
+    /* Trust items */
+    .trust-items { display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:24px; }
+    .trust-item { display:flex;align-items:center;gap:10px;padding:12px 14px;background:white;border:1px solid var(--border);border-radius:10px;font-size:13px;font-weight:500; }
+    .trust-item .ti { font-size:20px; }
+
+    /* Pay button */
+    .pay-btn-wrap { position:relative; }
+    .pay-btn { width:100%;background:var(--primary);color:white;border:none;border-radius:12px;padding:16px;font-size:17px;font-weight:700;font-family:var(--f-display);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:all .2s; }
+    .pay-btn:hover { background:var(--primary-dark);transform:translateY(-2px);box-shadow:0 8px 24px rgba(29,78,216,.3); }
+    .pay-btn:disabled { opacity:.6;cursor:not-allowed;transform:none; }
+
+    /* Panels */
+    .panel { display:none; }
+    .panel.active { display:block; animation:fadeIn .3s ease; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+    /* Success */
+    .success-panel { text-align:center; padding:40px 20px; }
+    .success-icon { font-size:72px;margin-bottom:16px; }
+    .success-panel h2 { font-family:var(--f-display);font-size:28px;font-weight:800;margin-bottom:8px; }
+    .escrow-info { background:linear-gradient(135deg,#0F172A,#1E3A5F);border-radius:16px;padding:24px;color:white;margin:24px 0; }
+    .escrow-step { display:flex;align-items:flex-start;gap:12px;margin-bottom:16px; }
+    .escrow-step:last-child { margin-bottom:0; }
+    .escrow-step-num { width:28px;height:28px;border-radius:50%;background:rgba(29,78,216,.4);border:1px solid rgba(29,78,216,.5);color:#93C5FD;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0; }
+    .escrow-step-text { font-size:13px;color:rgba(255,255,255,.8);line-height:1.6; }
+
+    /* Release panel */
+    .release-panel { background:#ECFDF5;border:1.5px solid #A7F3D0;border-radius:14px;padding:24px;text-align:center;margin:20px 0; }
+  </style>
+</head>
+<body>
+<nav class="navbar" id="main-nav"></nav>
+<div class="pay-page page-wrap">
+  <div class="pay-wrap">
+
+    <!-- STEP INDICATOR -->
+    <div class="pay-steps" style="margin-bottom:32px">
+      <div class="pay-step"><div class="step-circle done" id="s1">✓</div><div class="step-lbl">Review</div></div>
+      <div class="pay-step"><div class="step-circle active" id="s2">2</div><div class="step-lbl">Pay</div></div>
+      <div class="pay-step"><div class="step-circle" id="s3">3</div><div class="step-lbl">Escrow</div></div>
+      <div class="pay-step"><div class="step-circle" id="s4">4</div><div class="step-lbl">Release</div></div>
+    </div>
+
+    <!-- PANEL 1: PAYMENT -->
+    <div class="panel active" id="panelPay">
+      <div class="pay-header">
+        <h1>🔒 Secure Escrow Payment</h1>
+        <p>Your payment is held safely until you confirm receipt of the equipment.</p>
+      </div>
+
+      <div class="equipment-card" id="eqCard">
+        <div class="spinner"></div>
+      </div>
+
+      <div class="price-breakdown" id="priceBreakdown"></div>
+
+      <div class="trust-items">
+        <div class="trust-item"><span class="ti">🔒</span> Escrow Protection</div>
+        <div class="trust-item"><span class="ti">↩</span> Refund if not as described</div>
+        <div class="trust-item"><span class="ti">💳</span> UPI / Cards / Net Banking</div>
+        <div class="trust-item"><span class="ti">✓</span> Powered by Razorpay</div>
+      </div>
+
+      <div class="pay-btn-wrap">
+        <button class="pay-btn" id="payBtn" onclick="startPayment()">
+          🔒 Pay Securely via Razorpay
+        </button>
+      </div>
+      <p style="text-align:center;font-size:12px;color:var(--muted);margin-top:12px">
+        Funds held in escrow until you confirm receipt. <strong>Never pay outside REVVUP.</strong>
+      </p>
+    </div>
+
+    <!-- PANEL 2: SUCCESS / ESCROW ACTIVE -->
+    <div class="panel" id="panelSuccess">
+      <div class="success-panel">
+        <div class="success-icon">🛡️</div>
+        <h2>Payment Secured in Escrow</h2>
+        <p style="color:var(--muted);font-size:15px">Your payment is safely held. The seller has been notified to arrange handover.</p>
+
+        <div class="escrow-info">
+          <div style="font-family:var(--f-display);font-size:16px;font-weight:700;color:white;margin-bottom:16px">What happens next</div>
+          <div class="escrow-step">
+            <div class="escrow-step-num">1</div>
+            <div class="escrow-step-text"><strong style="color:white">Seller arranges handover</strong> — They'll contact you within 24–48 hours to schedule pickup or delivery.</div>
+          </div>
+          <div class="escrow-step">
+            <div class="escrow-step-num">2</div>
+            <div class="escrow-step-text"><strong style="color:white">You inspect the equipment</strong> — Verify condition matches the listing before accepting.</div>
+          </div>
+          <div class="escrow-step">
+            <div class="escrow-step-num">3</div>
+            <div class="escrow-step-text"><strong style="color:white">Confirm receipt</strong> — Click "Release Payment" below after you're satisfied. Funds transfer to seller within 2 working days.</div>
+          </div>
+        </div>
+
+        <div class="release-panel">
+          <div style="font-size:36px;margin-bottom:12px">📦</div>
+          <h3 style="font-family:var(--f-display);font-size:18px;font-weight:700;color:#065F46;margin-bottom:8px">Equipment received and verified?</h3>
+          <p style="font-size:14px;color:#047857;margin-bottom:20px">Click below to release payment to the seller.</p>
+          <button class="btn btn-success btn-lg" id="releaseBtn" onclick="releasePayment()">✓ Release Payment to Seller</button>
+        </div>
+
+        <div style="display:flex;gap:12px;justify-content:center;margin-top:20px;flex-wrap:wrap">
+          <a href="/buyer-dashboard.html" class="btn btn-ghost">View Dashboard</a>
+          <button class="btn btn-ghost" onclick="reportIssue()">⚠ Report an Issue</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANEL 3: RELEASED -->
+    <div class="panel" id="panelReleased">
+      <div class="success-panel">
+        <div class="success-icon">🎉</div>
+        <h2>Payment Released!</h2>
+        <p style="color:var(--muted);font-size:15px;max-width:400px;margin:0 auto 28px">Transaction complete. The seller will receive funds within 2 working days. Enjoy your new equipment!</p>
+        <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+          <a href="/" class="btn btn-primary btn-lg">Browse More Equipment</a>
+          <a href="/buyer-dashboard.html" class="btn btn-ghost btn-lg">My Dashboard</a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+<footer class="footer" id="main-footer"></footer>
+<script src="/shared.js"></script>
+<script>
+  const params    = new URLSearchParams(location.search);
+  const listingId = params.get('listing_id');
+  let listing = null;
+  let paymentDbId = null;
+  let currentOrderId = null;
+
+  async function init() {
+    if (!Auth.isLoggedIn()) { openAuthModal('login'); return; }
+    if (!listingId) { toast('No listing specified', 'error'); return; }
+
+    // Check for existing in_escrow payment
+    try {
+      const payments = await apiFetch('/api/payments');
+      const existing = payments.find(p => p.listing_id === Number(listingId) && p.status === 'in_escrow' && p.buyer_id === Auth.getUser().id);
+      if (existing) {
+        paymentDbId = existing.id;
+        await loadListing();
+        showPanel('panelSuccess');
+        document.getElementById('s2').textContent='✓'; document.getElementById('s2').className='step-circle done';
+        document.getElementById('s3').className='step-circle active';
+        return;
+      }
+    } catch {}
+
+    await loadListing();
+  }
+
+  async function loadListing() {
+    try {
+      const data = await apiFetch(`/api/listings/${listingId}`);
+      listing = data.listing;
+      document.getElementById('eqCard').innerHTML = `
+        <div class="eq-emoji">${listing.emoji||'📦'}</div>
+        <div>
+          <div class="eq-title">${listing.title}</div>
+          <div class="eq-meta">📍 ${listing.city} · ${listing.category} · ${gradeBadge(listing.condition_grade)}</div>
+          <div class="eq-meta" style="margin-top:4px">Seller: <strong>${listing.seller_name}</strong> ${listing.seller_verified?'<span class="badge badge-green">✓ Verified</span>':''}</div>
+        </div>`;
+
+      const commission = Math.round(listing.price * 0.06);
+      const total      = listing.price + commission;
+      document.getElementById('priceBreakdown').innerHTML = `
+        <div class="pb-row"><span class="pb-label">Equipment Price</span><span style="font-weight:600">₹${listing.price.toLocaleString('en-IN')}</span></div>
+        <div class="pb-row"><span class="pb-label">Platform Fee (6%)</span><span>₹${commission.toLocaleString('en-IN')}</span></div>
+        <div class="pb-row"><span class="pb-label" style="font-size:12px">Escrow hold — released after buyer confirms</span><span class="badge badge-green">Protected</span></div>
+        <div class="pb-total"><span class="pb-total-label">Total Payable</span><span class="pb-total-val">₹${total.toLocaleString('en-IN')}</span></div>`;
+    } catch(e) { toast('Could not load listing', 'error'); }
+  }
+
+  async function startPayment() {
+    if (!listing) { toast('Listing not loaded yet', 'error'); return; }
+    const user = Auth.getUser();
+    const btn  = document.getElementById('payBtn');
+    btn.disabled = true; btn.innerHTML = '<div class="spinner" style="border-color:rgba(255,255,255,.3);border-top-color:white"></div> Creating order...';
+
+    try {
+      const commission = Math.round(listing.price * 0.06);
+      const total      = listing.price + commission;
+      const order = await apiFetch('/api/payment/create-order', { method: 'POST', body: { listing_id: listingId, amount: total }});
+      paymentDbId    = order.payment_db_id;
+      currentOrderId = order.order_id;
+
+      // Razorpay checkout options
+      const options = {
+        key:         order.key_id,
+        amount:      order.amount,    // paise
+        currency:    'INR',
+        name:        'REVVUP',
+        description: listing.title,
+        order_id:    order.order_id,
+        prefill: {
+          name:    user.name,
+          contact: user.phone,
+          email:   user.email || '',
+        },
+        notes: { listing_id: listingId },
+        theme: { color: '#1D4ED8' },
+        handler: async function(response) {
+          btn.innerHTML = '<div class="spinner" style="border-color:rgba(255,255,255,.3);border-top-color:white"></div> Verifying...';
+          try {
+            await apiFetch('/api/payment/verify', { method: 'POST', body: {
+              order_id:             response.razorpay_order_id || order.order_id,
+              razorpay_payment_id:  response.razorpay_payment_id,
+              razorpay_signature:   response.razorpay_signature,
+              payment_db_id:        paymentDbId,
+            }});
+            toast('Payment secured in escrow!', 'success');
+            showPanel('panelSuccess');
+            document.getElementById('s2').textContent='✓'; document.getElementById('s2').className='step-circle done';
+            document.getElementById('s3').className='step-circle active';
+          } catch(e) {
+            toast('Verification failed: ' + e.message, 'error');
+            btn.disabled=false; btn.innerHTML='🔒 Pay Securely via Razorpay';
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            btn.disabled=false; btn.innerHTML='🔒 Pay Securely via Razorpay';
+          }
+        }
+      };
+
+      // If Razorpay SDK loaded, use it; otherwise show test mode message
+      if (typeof Razorpay !== 'undefined') {
+        const rzp = new Razorpay(options);
+        rzp.open();
+      } else {
+        // SDK not loaded (dev/no-internet) — simulate payment for testing
+        toast('Razorpay SDK not available — simulating payment for demo', 'default');
+        setTimeout(async () => {
+          try {
+            await apiFetch('/api/payment/verify', { method:'POST', body:{
+              order_id: order.order_id,
+              razorpay_payment_id: 'pay_demo_' + Date.now(),
+              razorpay_signature:  'demo_signature',
+              payment_db_id:       paymentDbId,
+            }});
+            toast('Demo payment secured in escrow!', 'success');
+            showPanel('panelSuccess');
+            document.getElementById('s2').textContent='✓'; document.getElementById('s2').className='step-circle done';
+            document.getElementById('s3').className='step-circle active';
+          } catch(e) { toast(e.message,'error'); }
+        }, 1200);
+      }
+    } catch(e) {
+      toast(e.message, 'error');
+      btn.disabled=false; btn.innerHTML='🔒 Pay Securely via Razorpay';
+    }
+  }
+
+  async function releasePayment() {
+    if (!paymentDbId) { toast('No active payment found', 'error'); return; }
+    const btn = document.getElementById('releaseBtn');
+    btn.disabled=true; btn.textContent='Releasing...';
+    try {
+      await apiFetch('/api/payment/release', { method:'POST', body:{ payment_id: paymentDbId }});
+      toast('Payment released to seller!', 'success');
+      showPanel('panelReleased');
+      document.getElementById('s3').textContent='✓'; document.getElementById('s3').className='step-circle done';
+      document.getElementById('s4').className='step-circle active';
+    } catch(e) {
+      toast(e.message,'error');
+      btn.disabled=false; btn.textContent='✓ Release Payment to Seller';
+    }
+  }
+
+  function reportIssue() {
+    toast('Issue reporting — contact support@revvup.in or use the chat button', 'default', 5000);
+  }
+
+  function showPanel(id) {
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Admin Panel — REVVUP</title>
+  <link rel="stylesheet" href="/shared.css"/>
+  <style>
+    body { background:#0F172A; font-family:var(--f-body); }
+    .admin-shell { display:flex; min-height:100vh; }
+
+    /* Sidebar */
+    .sidebar {
+      width:240px; flex-shrink:0; background:#1E293B;
+      border-right:1px solid rgba(255,255,255,.07);
+      display:flex; flex-direction:column;
+      position:fixed; top:0; bottom:0; left:0; z-index:100;
+    }
+    .sidebar-logo { padding:24px 20px; border-bottom:1px solid rgba(255,255,255,.07); }
+    .sidebar-logo a { display:flex;align-items:center;gap:10px;text-decoration:none; }
+    .sidebar-logo-icon { width:32px;height:32px;background:#1D4ED8;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px; }
+    .sidebar-logo-text { font-family:var(--f-display);font-size:18px;font-weight:800;color:white; }
+    .sidebar-logo-badge { font-size:10px;font-weight:700;background:#EF4444;color:white;padding:2px 6px;border-radius:4px;margin-left:4px; }
+    .sidebar-nav { flex:1; padding:16px 12px; display:flex; flex-direction:column; gap:2px; }
+    .nav-item {
+      display:flex; align-items:center; gap:10px; padding:10px 12px;
+      border-radius:8px; cursor:pointer; font-size:14px; font-weight:500;
+      color:rgba(255,255,255,.55); transition:all .15s; text-decoration:none;
+    }
+    .nav-item:hover { background:rgba(255,255,255,.07); color:rgba(255,255,255,.9); }
+    .nav-item.active { background:rgba(29,78,216,.3); color:#93C5FD; }
+    .nav-item .icon { width:18px; text-align:center; font-size:16px; }
+    .nav-section-label { font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:rgba(255,255,255,.3);padding:14px 12px 6px; }
+    .sidebar-footer { padding:16px; border-top:1px solid rgba(255,255,255,.07); }
+    .admin-badge { display:flex;align-items:center;gap:10px; }
+    .admin-avatar { width:34px;height:34px;border-radius:50%;background:#1D4ED8;color:white;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0; }
+    .admin-info { font-size:13px; }
+    .admin-name { font-weight:600;color:rgba(255,255,255,.9); }
+    .admin-role { font-size:11px;color:rgba(255,255,255,.4); }
+
+    /* Main */
+    .main { margin-left:240px; flex:1; padding:32px; min-height:100vh; }
+    .page-title { font-family:var(--f-display);font-size:24px;font-weight:800;color:white;margin-bottom:6px; }
+    .page-sub { font-size:14px;color:rgba(255,255,255,.5);margin-bottom:32px; }
+
+    /* Tab panels */
+    .panel { display:none; }
+    .panel.active { display:block; animation:fadeIn .25s ease; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+
+    /* Stat cards */
+    .stats-row { display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px; }
+    .stat-box { background:#1E293B;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:20px; }
+    .stat-box-label { font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:rgba(255,255,255,.4);margin-bottom:10px; }
+    .stat-box-num { font-family:var(--f-display);font-size:32px;font-weight:800;color:white;margin-bottom:4px; }
+    .stat-box-sub { font-size:13px;color:rgba(255,255,255,.4); }
+    .stat-box.blue { border-color:rgba(29,78,216,.4); }
+    .stat-box.blue .stat-box-num { color:#60A5FA; }
+    .stat-box.green { border-color:rgba(5,150,105,.4); }
+    .stat-box.green .stat-box-num { color:#34D399; }
+    .stat-box.amber { border-color:rgba(245,158,11,.4); }
+    .stat-box.amber .stat-box-num { color:#FCD34D; }
+    .stat-box.red { border-color:rgba(239,68,68,.4); }
+    .stat-box.red .stat-box-num { color:#F87171; }
+
+    /* Dark table */
+    .dark-card { background:#1E293B;border:1px solid rgba(255,255,255,.08);border-radius:12px;overflow:hidden;margin-bottom:24px; }
+    .dark-card-header { padding:16px 20px;border-bottom:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:space-between; }
+    .dark-card-header h3 { font-family:var(--f-display);font-size:16px;font-weight:700;color:white; }
+    .dark-table { width:100%;border-collapse:collapse; }
+    .dark-table th { text-align:left;padding:10px 16px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:rgba(255,255,255,.4);border-bottom:1px solid rgba(255,255,255,.06); }
+    .dark-table td { padding:13px 16px;font-size:13px;color:rgba(255,255,255,.75);border-bottom:1px solid rgba(255,255,255,.04); }
+    .dark-table tr:last-child td { border-bottom:none; }
+    .dark-table tr:hover td { background:rgba(255,255,255,.03); }
+
+    /* Status pills - dark version */
+    .dpill { padding:3px 10px;border-radius:100px;font-size:11px;font-weight:700; }
+    .dpill-green { background:rgba(5,150,105,.2);color:#34D399; }
+    .dpill-blue  { background:rgba(29,78,216,.2);color:#93C5FD; }
+    .dpill-amber { background:rgba(245,158,11,.2);color:#FCD34D; }
+    .dpill-red   { background:rgba(239,68,68,.2);color:#F87171; }
+    .dpill-gray  { background:rgba(255,255,255,.08);color:rgba(255,255,255,.5); }
+
+    /* Search + filter row */
+    .toolbar { display:flex;gap:10px;align-items:center;padding:14px 20px;border-bottom:1px solid rgba(255,255,255,.06); }
+    .dark-input { background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.1);border-radius:8px;padding:8px 14px;font-size:13px;color:white;font-family:var(--f-body);outline:none;transition:border-color .15s; }
+    .dark-input::placeholder { color:rgba(255,255,255,.35); }
+    .dark-input:focus { border-color:rgba(29,78,216,.6); }
+    .dark-select { background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.1);border-radius:8px;padding:8px 14px;font-size:13px;color:rgba(255,255,255,.8);font-family:var(--f-body);outline:none;cursor:pointer; }
+    .dark-select option { background:#1E293B; }
+
+    /* Action buttons */
+    .btn-dark { background:rgba(255,255,255,.08);color:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.12);border-radius:6px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;font-family:var(--f-body);transition:all .15s; }
+    .btn-dark:hover { background:rgba(255,255,255,.15);color:white; }
+    .btn-dark-primary { background:rgba(29,78,216,.4);color:#93C5FD;border-color:rgba(29,78,216,.5); }
+    .btn-dark-primary:hover { background:rgba(29,78,216,.6); }
+    .btn-dark-green { background:rgba(5,150,105,.3);color:#34D399;border-color:rgba(5,150,105,.4); }
+    .btn-dark-red { background:rgba(239,68,68,.2);color:#F87171;border-color:rgba(239,68,68,.3); }
+    .btn-dark-red:hover { background:rgba(239,68,68,.35); }
+
+    /* Charts (CSS-only) */
+    .mini-chart { display:flex;align-items:flex-end;gap:4px;height:48px;padding:0 4px; }
+    .bar { flex:1;background:rgba(29,78,216,.4);border-radius:3px 3px 0 0;transition:background .15s;min-width:6px; }
+    .bar:hover { background:rgba(29,78,216,.7); }
+
+    /* Notification panel */
+    .notif-item { display:flex;align-items:flex-start;gap:12px;padding:14px 20px;border-bottom:1px solid rgba(255,255,255,.04);cursor:pointer;transition:background .15s; }
+    .notif-item:hover { background:rgba(255,255,255,.03); }
+    .notif-dot { width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:5px; }
+    .notif-dot.unread { background:#3B82F6; }
+    .notif-dot.read { background:rgba(255,255,255,.2); }
+    .notif-content { flex:1; }
+    .notif-msg { font-size:13px;color:rgba(255,255,255,.8);line-height:1.5;margin-bottom:3px; }
+    .notif-time { font-size:11px;color:rgba(255,255,255,.35); }
+
+    /* Setup prompt */
+    .setup-prompt { background:linear-gradient(135deg,rgba(29,78,216,.2),rgba(29,78,216,.05));border:1px solid rgba(29,78,216,.3);border-radius:12px;padding:28px;margin-bottom:24px; }
+
+    @media(max-width:960px) {
+      .sidebar { transform:translateX(-100%); transition:transform .3s; }
+      .sidebar.open { transform:translateX(0); }
+      .main { margin-left:0; padding:20px; }
+      .stats-row { grid-template-columns:1fr 1fr; }
+    }
+    @media(max-width:640px) { .stats-row { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+<div class="admin-shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <a href="/">
+        <div class="sidebar-logo-icon">⚡</div>
+        <span class="sidebar-logo-text">REVVUP</span>
+        <span class="sidebar-logo-badge">ADMIN</span>
+      </a>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Overview</div>
+      <a class="nav-item active" onclick="showPanel('dashboard',this)"><span class="icon">📊</span> Dashboard</a>
+      <a class="nav-item" onclick="showPanel('notifications',this)"><span class="icon">🔔</span> Notifications <span id="notifBadge" style="margin-left:auto;background:#EF4444;color:white;border-radius:100px;font-size:10px;padding:1px 6px;display:none"></span></a>
+
+      <div class="nav-section-label">Manage</div>
+      <a class="nav-item" onclick="showPanel('pending',this)"><span class="icon">⏳</span> Review Queue <span id="pendingBadge" style="margin-left:auto;background:#E8A33D;color:#0E1420;border-radius:100px;font-size:10px;font-weight:700;padding:1px 7px;display:none"></span></a>
+      <a class="nav-item" onclick="showPanel('listings',this)"><span class="icon">📋</span> Listings</a>
+      <a class="nav-item" onclick="showPanel('users',this)"><span class="icon">👥</span> Users</a>
+      <a class="nav-item" onclick="showPanel('payments',this)"><span class="icon">💳</span> Payments</a>
+      <a class="nav-item" onclick="showPanel('inspections',this)"><span class="icon">🔍</span> Inspections</a>
+
+      <div class="nav-section-label">Settings</div>
+      <a class="nav-item" onclick="showPanel('setup',this)"><span class="icon">⚙️</span> Integrations</a>
+      <a class="nav-item" href="/" style="margin-top:auto"><span class="icon">↩</span> Back to Site</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="admin-badge">
+        <div class="admin-avatar" id="adminInitial">A</div>
+        <div class="admin-info">
+          <div class="admin-name" id="adminName">Admin</div>
+          <div class="admin-role">Super Admin</div>
+        </div>
+        <button onclick="logout()" style="margin-left:auto;background:none;border:none;color:rgba(255,255,255,.4);cursor:pointer;font-size:14px" title="Logout">↩</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- ── DASHBOARD ── -->
+    <div class="panel active" id="panel-dashboard">
+      <div class="page-title">Dashboard</div>
+      <div class="page-sub">Platform overview — real-time stats</div>
+
+      <div class="stats-row" id="statsRow">
+        <div class="stat-box"><div class="spinner" style="border-color:rgba(255,255,255,.2);border-top-color:white"></div></div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:20px">
+        <div class="dark-card">
+          <div class="dark-card-header">
+            <h3>Recent Listings</h3>
+            <button class="btn-dark" onclick="showPanel('listings',document.querySelector('[onclick*=listings]'))">View All</button>
+          </div>
+          <table class="dark-table" id="recentListings">
+            <thead><tr><th>Title</th><th>Seller</th><th>Price</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody><tr><td colspan="5" style="text-align:center;padding:30px"><div class="spinner" style="border-color:rgba(255,255,255,.15);border-top-color:white"></div></td></tr></tbody>
+          </table>
+        </div>
+        <div class="dark-card">
+          <div class="dark-card-header"><h3>Platform Health</h3></div>
+          <div style="padding:16px;display:flex;flex-direction:column;gap:14px" id="healthPanel">
+            <div class="spinner" style="border-color:rgba(255,255,255,.15);border-top-color:white;margin:20px auto"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── REVIEW QUEUE ── -->
+    <div class="panel" id="panel-pending">
+      <div class="page-title">Review Queue</div>
+      <div class="page-sub">New listings awaiting approval before they go live on the marketplace</div>
+      <div id="pendingList"><div style="text-align:center;padding:40px"><div class="spinner" style="border-color:rgba(255,255,255,.15);border-top-color:white"></div></div></div>
+    </div>
+
+    <!-- ── LISTINGS ── -->
+    <div class="panel" id="panel-listings">
+      <div class="page-title">Listings</div>
+      <div class="page-sub">Review, approve, feature or remove listings</div>
+      <div class="dark-card">
+        <div class="toolbar">
+          <input class="dark-input" id="listingSearch" placeholder="🔍 Search listings..." oninput="filterTable('listingsBody',this.value)" style="flex:1"/>
+          <select class="dark-select" onchange="filterListingStatus(this.value)">
+            <option value="">All Status</option>
+            <option value="active">Active</option>
+            <option value="in_escrow">In Escrow</option>
+            <option value="sold">Sold</option>
+          </select>
+        </div>
+        <table class="dark-table">
+          <thead><tr><th>Equipment</th><th>Seller</th><th>City</th><th>Price</th><th>Views</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="listingsBody"><tr><td colspan="7" style="text-align:center;padding:30px"><div class="spinner" style="border-color:rgba(255,255,255,.15);border-top-color:white"></div></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── USERS ── -->
+    <div class="panel" id="panel-users">
+      <div class="page-title">Users</div>
+      <div class="page-sub">Manage sellers, buyers and roles</div>
+      <div class="dark-card">
+        <div class="toolbar">
+          <input class="dark-input" id="userSearch" placeholder="🔍 Search users..." oninput="filterTable('usersBody',this.value)" style="flex:1"/>
+          <select class="dark-select" onchange="filterUserRole(this.value)">
+            <option value="">All Roles</option>
+            <option value="seller">Sellers</option>
+            <option value="buyer">Buyers</option>
+          </select>
+        </div>
+        <table class="dark-table">
+          <thead><tr><th>Name</th><th>Phone</th><th>Role</th><th>City</th><th>GST</th><th>Joined</th><th>Actions</th></tr></thead>
+          <tbody id="usersBody"><tr><td colspan="7" style="text-align:center;padding:30px"><div class="spinner" style="border-color:rgba(255,255,255,.15);border-top-color:white"></div></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── PAYMENTS ── -->
+    <div class="panel" id="panel-payments">
+      <div class="page-title">Payments & Escrow</div>
+      <div class="page-sub">Track all transactions and escrow balances</div>
+      <div class="stats-row" id="paymentStats" style="grid-template-columns:repeat(3,1fr)"></div>
+      <div class="dark-card">
+        <table class="dark-table">
+          <thead><tr><th>Listing</th><th>Buyer</th><th>Seller</th><th>Amount</th><th>Status</th><th>Date</th><th>Action</th></tr></thead>
+          <tbody id="paymentsBody"><tr><td colspan="7" style="text-align:center;padding:30px"><div class="spinner" style="border-color:rgba(255,255,255,.15);border-top-color:white"></div></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── INSPECTIONS ── -->
+    <div class="panel" id="panel-inspections">
+      <div class="page-title">Inspections</div>
+      <div class="page-sub">Manage inspection bookings and assign inspectors</div>
+      <div class="dark-card">
+        <div class="toolbar">
+          <input class="dark-input" placeholder="🔍 Search..." oninput="filterTable('inspsBody',this.value)" style="flex:1"/>
+          <select class="dark-select" onchange="filterInspStatus(this.value)">
+            <option value="">All</option><option value="pending">Pending</option>
+            <option value="confirmed">Confirmed</option><option value="completed">Completed</option>
+          </select>
+        </div>
+        <table class="dark-table">
+          <thead><tr><th>Listing</th><th>Buyer</th><th>City</th><th>Date</th><th>Type</th><th>Fee</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="inspsBody"><tr><td colspan="8" style="text-align:center;padding:30px"><div class="spinner" style="border-color:rgba(255,255,255,.15);border-top-color:white"></div></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── NOTIFICATIONS ── -->
+    <div class="panel" id="panel-notifications">
+      <div class="page-title">Notifications</div>
+      <div class="page-sub">System-wide activity feed</div>
+      <div class="dark-card">
+        <div class="dark-card-header">
+          <h3>All Notifications</h3>
+          <button class="btn-dark btn-dark-primary" onclick="markAllRead()">Mark All Read</button>
+        </div>
+        <div id="notifList"><div style="text-align:center;padding:40px"><div class="spinner" style="border-color:rgba(255,255,255,.15);border-top-color:white"></div></div></div>
+      </div>
+    </div>
+
+    <!-- ── SETUP ── -->
+    <div class="panel" id="panel-setup">
+      <div class="page-title">Integrations & Config</div>
+      <div class="page-sub">Connect Razorpay, email, and SMS — set environment variables on your server</div>
+
+      <div class="setup-prompt">
+        <div style="font-family:var(--f-display);font-size:18px;font-weight:700;color:white;margin-bottom:8px">⚡ Quick Setup Guide</div>
+        <p style="font-size:14px;color:rgba(255,255,255,.65);margin-bottom:16px">Set these environment variables before deploying. All integrations work out of the box once keys are set.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a href="#razorpay-setup" class="btn-dark btn-dark-primary">Razorpay →</a>
+          <a href="#email-setup" class="btn-dark">Email / SMTP →</a>
+          <a href="#sms-setup" class="btn-dark">SMS / MSG91 →</a>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+        <div class="dark-card" id="razorpay-setup">
+          <div class="dark-card-header"><h3>💳 Razorpay Escrow</h3></div>
+          <div style="padding:20px;display:flex;flex-direction:column;gap:14px">
+            <div style="font-size:13px;color:rgba(255,255,255,.6);line-height:1.7">
+              1. Sign up at <strong style="color:#93C5FD">dashboard.razorpay.com</strong><br/>
+              2. Create a Test API Key (Settings → API Keys)<br/>
+              3. Set the environment variables below
+            </div>
+            <div style="background:rgba(0,0,0,.3);border-radius:8px;padding:14px;font-family:monospace;font-size:13px;color:#34D399">
+              RAZORPAY_KEY_ID=rzp_test_xxxxxxxxxxxx<br/>
+              RAZORPAY_KEY_SECRET=xxxxxxxxxxxxxxxxxxxx
+            </div>
+            <div style="font-size:12px;color:rgba(255,255,255,.4)">Switch rzp_test_ → rzp_live_ for production. Payment verification uses HMAC-SHA256 — already implemented in server.js.</div>
+          </div>
+        </div>
+
+        <div class="dark-card" id="email-setup">
+          <div class="dark-card-header"><h3>📧 Email Notifications</h3></div>
+          <div style="padding:20px;display:flex;flex-direction:column;gap:14px">
+            <div style="font-size:13px;color:rgba(255,255,255,.6);line-height:1.7">
+              Use any SMTP provider — Gmail, Zoho, SendGrid, Mailgun, Brevo (all work).<br/><br/>
+              <strong style="color:rgba(255,255,255,.8)">Gmail (App Password):</strong><br/>
+              Google Account → Security → 2FA → App Passwords → Generate
+            </div>
+            <div style="background:rgba(0,0,0,.3);border-radius:8px;padding:14px;font-family:monospace;font-size:13px;color:#34D399">
+              SMTP_HOST=smtp.gmail.com<br/>
+              SMTP_PORT=587<br/>
+              SMTP_USER=you@gmail.com<br/>
+              SMTP_PASS=your-app-password<br/>
+              SMTP_FROM=REVVUP &lt;you@gmail.com&gt;
+            </div>
+          </div>
+        </div>
+
+        <div class="dark-card" id="sms-setup">
+          <div class="dark-card-header"><h3>📱 SMS Notifications (MSG91)</h3></div>
+          <div style="padding:20px;display:flex;flex-direction:column;gap:14px">
+            <div style="font-size:13px;color:rgba(255,255,255,.6);line-height:1.7">
+              1. Register at <strong style="color:#93C5FD">msg91.com</strong><br/>
+              2. Get your Auth Key from Dashboard<br/>
+              3. Create a Flow template for transactional SMS
+            </div>
+            <div style="background:rgba(0,0,0,.3);border-radius:8px;padding:14px;font-family:monospace;font-size:13px;color:#34D399">
+              MSG91_AUTH_KEY=your_auth_key_here<br/>
+              MSG91_SENDER_ID=REVVUP<br/>
+              MSG91_TEMPLATE_ID=your_template_id
+            </div>
+          </div>
+        </div>
+
+        <div class="dark-card">
+          <div class="dark-card-header"><h3>🔐 Create Admin Account</h3></div>
+          <div style="padding:20px">
+            <div style="font-size:13px;color:rgba(255,255,255,.6);margin-bottom:16px">First-time setup: create the admin account. This can only be done once.</div>
+            <div class="form-group">
+              <label style="font-size:12px;font-weight:600;color:rgba(255,255,255,.5);display:block;margin-bottom:6px">Admin Password</label>
+              <input class="dark-input" type="password" id="adminPwdInput" placeholder="Set a strong password" style="width:100%"/>
+            </div>
+            <button class="btn-dark btn-dark-green" style="width:100%;padding:10px;margin-top:4px" onclick="seedAdmin()">Create Admin Account</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="/shared.js"></script>
+<script>
+  let allListingsData = [], allUsersData = [], allInspsData = [];
+
+  // ── Panel routing ──
+  function showPanel(name, el) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('panel-' + name).classList.add('active');
+    if (el) el.classList.add('active');
+    loaders[name]?.();
+  }
+
+  const loaders = {
+    dashboard:   loadDashboard,
+    pending:     loadPending,
+    listings:    loadListings,
+    users:       loadUsers,
+    payments:    loadPayments,
+    inspections: loadInspections,
+    notifications: loadNotifications,
+  };
+
+  // ── Stats ──
+  async function loadDashboard() {
+    if (!Auth.isLoggedIn()) { window.location='/'; return; }
+    try {
+      const s = await apiFetch('/api/admin/stats');
+      document.getElementById('statsRow').innerHTML = `
+        <div class="stat-box blue"><div class="stat-box-label">Total Users</div><div class="stat-box-num">${s.users.total}</div><div class="stat-box-sub">${s.users.sellers} sellers · ${s.users.buyers} buyers</div></div>
+        <div class="stat-box green"><div class="stat-box-label">GMV Released</div><div class="stat-box-num">₹${(s.payments.total_gmv/100000).toFixed(1)}L</div><div class="stat-box-sub">₹${Math.round(s.payments.commission/1000)}K commission earned</div></div>
+        <div class="stat-box amber"><div class="stat-box-label">Escrow Held</div><div class="stat-box-num">₹${(s.payments.escrow_held/100000).toFixed(1)}L</div><div class="stat-box-sub">${s.listings.in_escrow} transactions in progress</div></div>
+        <div class="stat-box"><div class="stat-box-label">Active Listings</div><div class="stat-box-num">${s.listings.active}</div><div class="stat-box-sub">${s.listings.sold} sold · ${s.inspections.pending} inspections pending</div></div>
+        ${s.listings.pending ? `<div class="stat-box amber" style="grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
+          <div><div class="stat-box-label">⏳ Awaiting Your Review</div>
+          <div class="stat-box-num">${s.listings.pending} listing${s.listings.pending>1?'s':''}</div>
+          <div class="stat-box-sub">Sellers are waiting for approval before their equipment goes live</div></div>
+          <button class="btn-dark btn-dark-primary" style="padding:10px 20px" onclick="showPanel('pending',document.querySelector('[onclick*=pending]'))">Open Review Queue →</button>
+        </div>` : ''}`;
+
+      document.getElementById('healthPanel').innerHTML = `
+        ${healthRow('Listings Active', s.listings.active, s.listings.total, 'green')}
+        ${healthRow('Inspections Done', s.inspections.completed, s.inspections.total||1, 'blue')}
+        ${healthRow('Payments Released', s.payments.total - (s.payments.escrow_held > 0 ? 1:0), s.payments.total||1, 'amber')}
+        <div style="font-size:12px;color:rgba(255,255,255,.3);margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.06)">
+          Server: Node.js · DB: JSON Files · Auth: SHA-256 + Tokens
+        </div>`;
+
+      await loadListings(true);
+    } catch(e) {
+      if (e.message.includes('403')||e.message.includes('401')) {
+        document.getElementById('statsRow').innerHTML = `<div class="stat-box red" style="grid-column:1/-1;text-align:center;padding:40px"><div style="font-size:32px;margin-bottom:12px">🔐</div><div class="stat-box-num" style="font-size:20px">Admin Access Required</div><div class="stat-box-sub" style="margin-top:8px">Log in with an admin account or create one in Setup tab</div><button class="btn-dark btn-dark-primary" style="margin-top:16px" onclick="showPanel('setup',null)">Go to Setup →</button></div>`;
+      } else {
+        toast(e.message, 'error');
+      }
+    }
+  }
+
+  function healthRow(label, val, total, color) {
+    const pct = Math.round((val/Math.max(total,1))*100);
+    return `<div>
+      <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px">
+        <span style="color:rgba(255,255,255,.7)">${label}</span>
+        <span style="color:rgba(255,255,255,.5)">${val}/${total}</span>
+      </div>
+      <div style="height:6px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden">
+        <div style="width:${pct}%;height:100%;background:${color==='green'?'#34D399':color==='blue'?'#60A5FA':'#FCD34D'};border-radius:3px;transition:width .4s ease"></div>
+      </div>
+    </div>`;
+  }
+
+  // ── Review Queue ──
+  async function loadPending() {
+    try {
+      const items = await apiFetch('/api/admin/pending');
+      const badge = document.getElementById('pendingBadge');
+      if (items.length) { badge.textContent = items.length; badge.style.display = 'inline'; }
+      else badge.style.display = 'none';
+
+      document.getElementById('pendingList').innerHTML = items.length ? items.map(l => `
+        <div class="dark-card" style="margin-bottom:16px">
+          <div style="display:flex;gap:18px;padding:20px;flex-wrap:wrap">
+            <div style="width:120px;height:100px;border-radius:10px;background:rgba(255,255,255,.05);display:flex;align-items:center;justify-content:center;font-size:44px;flex-shrink:0;overflow:hidden">
+              ${l.images && l.images.length ? `<img src="${l.images[0]}" style="width:100%;height:100%;object-fit:cover"/>` : (l.emoji||'📦')}
+            </div>
+            <div style="flex:1;min-width:260px">
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap">
+                <span class="dpill dpill-amber">${l.category}</span>
+                <span class="dpill dpill-gray">Grade ${l.condition_grade}</span>
+                <span style="font-family:monospace;font-size:11px;color:rgba(255,255,255,.4)">submitted ${timeAgo(l.submitted_at||l.created_at)}</span>
+              </div>
+              <h3 style="font-family:var(--f-display);font-size:17px;font-weight:700;color:white;margin-bottom:6px">${l.title}</h3>
+              <div style="font-size:13px;color:rgba(255,255,255,.55);margin-bottom:10px">
+                ${l.seller_name} · ${l.seller_business||'—'} ${l.seller_verified?'<span class="dpill dpill-green" style="margin-left:4px">✓ GST</span>':'<span class="dpill dpill-red" style="margin-left:4px">Unverified</span>'}
+                · 📍 ${l.city} · ${l.age_years} yrs old
+              </div>
+              <div style="font-family:monospace;font-size:19px;font-weight:600;color:#93C5FD;margin-bottom:12px">
+                ₹${Number(l.price).toLocaleString('en-IN')}
+                ${l.original_price ? `<span style="font-size:12px;color:rgba(255,255,255,.35);text-decoration:line-through;margin-left:8px">₹${Number(l.original_price).toLocaleString('en-IN')}</span>` : ''}
+              </div>
+              <details style="margin-bottom:14px">
+                <summary style="cursor:pointer;font-size:13px;color:#93C5FD">View full description</summary>
+                <p style="font-size:13px;color:rgba(255,255,255,.65);line-height:1.7;margin-top:8px;white-space:pre-line">${l.description || '(no description provided)'}</p>
+              </details>
+              ${moderationFlags(l)}
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+                <button class="btn-dark btn-dark-green" onclick="moderate(${l.id},'approve')">✓ Approve & Publish</button>
+                <button class="btn-dark" onclick="moderate(${l.id},'request_changes')">✎ Request Changes</button>
+                <button class="btn-dark btn-dark-red" onclick="moderate(${l.id},'reject')">✕ Reject</button>
+                <a href="/listing.html?id=${l.id}" target="_blank" class="btn-dark">Preview →</a>
+              </div>
+            </div>
+          </div>
+        </div>`).join('')
+        : `<div class="dark-card" style="text-align:center;padding:56px 20px">
+             <div style="font-size:44px;margin-bottom:12px">✅</div>
+             <h3 style="font-family:var(--f-display);font-size:19px;font-weight:700;color:white;margin-bottom:6px">Queue is clear</h3>
+             <p style="color:rgba(255,255,255,.5);font-size:14px">Every submitted listing has been reviewed.</p>
+           </div>`;
+    } catch(e) { toast(e.message, 'error'); }
+  }
+
+  // Simple automated checks to help the reviewer
+  function moderationFlags(l) {
+    const flags = [];
+    if ((l.description||'').length < 60) flags.push('Description is very short');
+    if (!l.images || !l.images.length)   flags.push('No photos uploaded');
+    if (/call me|whatsapp|contact me|\b\d{10}\b|98x/i.test(l.description||'') || /call me|contact me/i.test(l.title||''))
+      flags.push('Possible off-platform contact details');
+    if (l.title && l.title === l.title.toLowerCase() && l.title.length > 12) flags.push('Title not properly capitalised');
+    if (!l.original_price) flags.push('No original price — savings cannot be shown');
+    if (l.price < 10000) flags.push('Unusually low price for business equipment');
+    if (!flags.length) return `<div style="font-size:12.5px;color:#34D399">✓ No automated flags</div>`;
+    return `<div style="background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.25);border-radius:8px;padding:10px 12px">
+      <div style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#FCD34D;margin-bottom:6px">⚠ ${flags.length} flag${flags.length>1?'s':''} for review</div>
+      ${flags.map(f=>`<div style="font-size:12.5px;color:rgba(255,255,255,.7)">• ${f}</div>`).join('')}
+    </div>`;
+  }
+
+  async function moderate(id, action) {
+    let reason = null;
+    if (action === 'reject') {
+      reason = prompt('Reason for rejection (the seller will see this):', 'Listing does not meet our guidelines — please add more detail and photos.');
+      if (reason === null) return;
+    } else if (action === 'request_changes') {
+      reason = prompt('What should the seller change?', 'Please add clearer photos and a fuller description of condition and included accessories.');
+      if (reason === null) return;
+    }
+    try {
+      await apiFetch(`/api/admin/listings/${id}/moderate`, { method:'PUT', body:{ action, reason }});
+      const msg = { approve:'Listing approved and published', reject:'Listing rejected — seller notified', request_changes:'Changes requested — seller notified' };
+      toast(msg[action], 'success');
+      loadPending();
+      loadDashboard();
+    } catch(e) { toast(e.message, 'error'); }
+  }
+
+  // ── Listings ──
+  async function loadListings(quiet=false) {
+    try {
+      allListingsData = await apiFetch('/api/admin/listings');
+      renderListings(allListingsData);
+      if (!quiet) {
+        const tbody = document.querySelector('#recentListings tbody');
+        if (tbody) tbody.innerHTML = allListingsData.slice(0,5).map(listingRow).join('');
+      }
+    } catch(e) { if (!quiet) toast(e.message,'error'); }
+  }
+
+  function listingRow(l) {
+    const statusClass = {active:'dpill-green',sold:'dpill-blue',in_escrow:'dpill-amber',paused:'dpill-gray'}[l.status]||'dpill-gray';
+    return `<tr>
+      <td><div style="display:flex;align-items:center;gap:8px"><span style="font-size:20px">${l.emoji||'📦'}</span><div><div style="font-weight:600;color:white">${l.title.substring(0,40)}${l.title.length>40?'…':''}</div><div style="font-size:11px;color:rgba(255,255,255,.4)">📍${l.city} · ${l.views||0} views</div></div></div></td>
+      <td>${l.seller_name}</td><td>${l.city}</td>
+      <td style="font-weight:600">₹${Number(l.price).toLocaleString('en-IN')}</td>
+      <td><span class="dpill ${statusClass}">${l.status}</span></td>
+      <td><div style="display:flex;gap:6px">
+        <a href="/listing.html?id=${l.id}" class="btn-dark" target="_blank">View</a>
+        ${l.status==='active'?`<button class="btn-dark btn-dark-red" onclick="flagListing(${l.id})">Remove</button>`:''}
+        ${!l.featured?`<button class="btn-dark btn-dark-green" onclick="featureListing(${l.id})">Feature</button>`:'<span class="dpill dpill-green" style="padding:3px 8px">★ Featured</span>'}
+      </div></td>
+    </tr>`;
+  }
+
+  function renderListings(listings) {
+    document.getElementById('listingsBody').innerHTML = listings.length
+      ? listings.map(listingRow).join('')
+      : `<tr><td colspan="7" style="text-align:center;padding:40px;color:rgba(255,255,255,.4)">No listings found</td></tr>`;
+  }
+
+  function filterListingStatus(status) {
+    renderListings(status ? allListingsData.filter(l=>l.status===status) : allListingsData);
+  }
+
+  async function flagListing(id) {
+    if (!confirm('Remove this listing?')) return;
+    try { await apiFetch(`/api/admin/listings/${id}`,{method:'PUT',body:{status:'removed'}}); toast('Listing removed','success'); loadListings(); } catch(e){toast(e.message,'error');}
+  }
+  async function featureListing(id) {
+    try { await apiFetch(`/api/admin/listings/${id}`,{method:'PUT',body:{featured:true}}); toast('Listing featured ★','success'); loadListings(); } catch(e){toast(e.message,'error');}
+  }
+
+  // ── Users ──
+  async function loadUsers() {
+    try {
+      allUsersData = await apiFetch('/api/admin/users');
+      renderUsers(allUsersData);
+    } catch(e){toast(e.message,'error');}
+  }
+
+  function renderUsers(users) {
+    document.getElementById('usersBody').innerHTML = users.length
+      ? users.map(u=>`<tr>
+          <td><div style="display:flex;align-items:center;gap:8px"><div style="width:30px;height:30px;border-radius:50%;background:${u.role==='seller'?'rgba(29,78,216,.4)':'rgba(5,150,105,.4)'};display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:white">${u.name.charAt(0)}</div><div><div style="font-weight:600;color:white">${u.name}</div><div style="font-size:11px;color:rgba(255,255,255,.4)">${u.email||'—'}</div></div></div></td>
+          <td>${u.phone}</td>
+          <td><span class="dpill ${u.role==='admin'?'dpill-red':u.role==='seller'?'dpill-blue':'dpill-green'}">${u.role}</span></td>
+          <td>${u.city||'—'}</td>
+          <td>${u.gst_verified?'<span class="dpill dpill-green">✓ Verified</span>':'<span class="dpill dpill-gray">Unverified</span>'}</td>
+          <td>${fmtDate(u.created_at)}</td>
+          <td><div style="display:flex;gap:6px">
+            ${!u.gst_verified&&u.role==='seller'?`<button class="btn-dark btn-dark-green" onclick="verifyUser(${u.id})">Verify GST</button>`:''}
+            ${u.role!=='admin'?`<button class="btn-dark btn-dark-red" onclick="suspendUser(${u.id},'${u.name}')">Suspend</button>`:''}
+          </div></td>
+        </tr>`).join('')
+      : `<tr><td colspan="7" style="text-align:center;padding:40px;color:rgba(255,255,255,.4)">No users</td></tr>`;
+  }
+
+  function filterUserRole(role) { renderUsers(role ? allUsersData.filter(u=>u.role===role) : allUsersData); }
+  async function verifyUser(id) {
+    try { await apiFetch(`/api/admin/users/${id}`,{method:'PUT',body:{gst_verified:true}}); toast('User GST verified','success'); loadUsers(); } catch(e){toast(e.message,'error');}
+  }
+  async function suspendUser(id, name) {
+    if (!confirm(`Suspend ${name}? They will not be able to log in.`)) return;
+    try { await apiFetch(`/api/admin/users/${id}`,{method:'PUT',body:{suspended:true}}); toast(`${name} suspended`,'success'); loadUsers(); } catch(e){toast(e.message,'error');}
+  }
+
+  // ── Payments ──
+  async function loadPayments() {
+    try {
+      const pmts = await apiFetch('/api/admin/payments');
+      const gmv  = pmts.filter(p=>p.status==='released').reduce((s,p)=>s+p.amount,0);
+      const esc  = pmts.filter(p=>p.status==='in_escrow').reduce((s,p)=>s+p.amount,0);
+      document.getElementById('paymentStats').innerHTML = `
+        <div class="stat-box green"><div class="stat-box-label">Total GMV</div><div class="stat-box-num">₹${(gmv/100000).toFixed(2)}L</div><div class="stat-box-sub">Across ${pmts.filter(p=>p.status==='released').length} transactions</div></div>
+        <div class="stat-box amber"><div class="stat-box-label">In Escrow</div><div class="stat-box-num">₹${(esc/100000).toFixed(2)}L</div><div class="stat-box-sub">${pmts.filter(p=>p.status==='in_escrow').length} pending releases</div></div>
+        <div class="stat-box blue"><div class="stat-box-label">Platform Commission</div><div class="stat-box-num">₹${Math.round(gmv*0.06).toLocaleString('en-IN')}</div><div class="stat-box-sub">@ 6% of released GMV</div></div>`;
+      const statusClass = {created:'dpill-gray',paid:'dpill-blue',in_escrow:'dpill-amber',released:'dpill-green',refunded:'dpill-red'};
+      document.getElementById('paymentsBody').innerHTML = pmts.length
+        ? pmts.map(p=>`<tr>
+            <td><div style="font-weight:600;color:white">${(p.listing_title||'').substring(0,35)}${(p.listing_title||'').length>35?'…':''}</div></td>
+            <td>${p.buyer_name}</td><td>${p.seller_name}</td>
+            <td style="font-weight:700;color:${p.status==='released'?'#34D399':'white'}">₹${Number(p.amount).toLocaleString('en-IN')}</td>
+            <td><span class="dpill ${statusClass[p.status]||'dpill-gray'}">${p.status.replace('_',' ')}</span></td>
+            <td>${fmtDate(p.created_at)}</td>
+            <td>${p.razorpay_payment_id?`<span style="font-family:monospace;font-size:11px;color:rgba(255,255,255,.4)">${p.razorpay_payment_id.substring(0,16)}…</span>`:'<span style="color:rgba(255,255,255,.3)">—</span>'}</td>
+          </tr>`).join('')
+        : `<tr><td colspan="7" style="text-align:center;padding:40px;color:rgba(255,255,255,.4)">No payments yet</td></tr>`;
+    } catch(e){toast(e.message,'error');}
+  }
+
+  // ── Inspections ──
+  async function loadInspections() {
+    try {
+      allInspsData = await apiFetch('/api/admin/inspections');
+      renderInsps(allInspsData);
+    } catch(e){toast(e.message,'error');}
+  }
+
+  function renderInsps(insps) {
+    const sc = {pending:'dpill-amber',confirmed:'dpill-blue',completed:'dpill-green',cancelled:'dpill-red'};
+    document.getElementById('inspsBody').innerHTML = insps.length
+      ? insps.map(i=>`<tr>
+          <td><div style="display:flex;align-items:center;gap:8px"><span style="font-size:18px">${i.listing_emoji||'📦'}</span><div style="font-weight:600;color:white">${(i.listing_title||'').substring(0,32)}…</div></div></td>
+          <td>${i.buyer_name}</td><td>${i.city}</td>
+          <td>${i.preferred_date}</td>
+          <td><span class="dpill dpill-gray">${i.inspector_type}</span></td>
+          <td style="font-weight:600">₹${i.fee}</td>
+          <td><span class="dpill ${sc[i.status]||'dpill-gray'}">${i.status}</span></td>
+          <td><div style="display:flex;gap:5px">
+            ${i.status==='pending'?`<button class="btn-dark btn-dark-green" onclick="confirmInsp(${i.id})">Confirm</button>`:''}
+            ${i.status==='confirmed'?`<button class="btn-dark btn-dark-primary" onclick="completeInsp(${i.id})">Mark Done</button>`:''}
+          </div></td>
+        </tr>`).join('')
+      : `<tr><td colspan="8" style="text-align:center;padding:40px;color:rgba(255,255,255,.4)">No inspections</td></tr>`;
+  }
+
+  function filterInspStatus(s) { renderInsps(s ? allInspsData.filter(i=>i.status===s) : allInspsData); }
+  async function confirmInsp(id) {
+    try { await apiFetch(`/api/inspections/${id}/status`,{method:'PUT',body:{status:'confirmed',confirmed_date:'TBD — inspector will contact buyer'}}); toast('Inspection confirmed','success'); loadInspections(); } catch(e){toast(e.message,'error');}
+  }
+  async function completeInsp(id) {
+    try { await apiFetch(`/api/inspections/${id}/status`,{method:'PUT',body:{status:'completed',report:'Inspection completed. Report delivered to buyer.'}}); toast('Marked complete','success'); loadInspections(); } catch(e){toast(e.message,'error');}
+  }
+
+  // ── Notifications ──
+  async function loadNotifications() {
+    try {
+      const notifs = await apiFetch('/api/notifications');
+      const unread = notifs.filter(n=>!n.read).length;
+      if (unread > 0) { const b=document.getElementById('notifBadge'); b.textContent=unread; b.style.display='inline'; }
+      document.getElementById('notifList').innerHTML = notifs.length
+        ? notifs.map(n=>`<div class="notif-item" onclick="window.location='${n.link}'">
+            <div class="notif-dot ${n.read?'read':'unread'}"></div>
+            <div class="notif-content"><div class="notif-msg">${n.message}</div><div class="notif-time">${timeAgo(n.created_at)} · ${n.type}</div></div>
+          </div>`).join('')
+        : '<div style="text-align:center;padding:48px;color:rgba(255,255,255,.4)">No notifications</div>';
+    } catch(e){toast(e.message,'error');}
+  }
+
+  async function markAllRead() {
+    try { await apiFetch('/api/notifications/read-all',{method:'PUT'}); toast('Marked all read'); loadNotifications(); } catch(e){toast(e.message,'error');}
+  }
+
+  // ── Generic table search ──
+  function filterTable(tbodyId, q) {
+    const rows = document.querySelectorAll(`#${tbodyId} tr`);
+    const ql = q.toLowerCase();
+    rows.forEach(r => { r.style.display = r.textContent.toLowerCase().includes(ql) ? '' : 'none'; });
+  }
+
+  // ── Admin setup ──
+  async function seedAdmin() {
+    const pwd = document.getElementById('adminPwdInput').value;
+    if (!pwd || pwd.length < 8) { toast('Password must be at least 8 characters', 'error'); return; }
+    try {
+      const r = await fetch('/api/admin/seed-admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pwd})});
+      const d = await r.json();
+      if (!r.ok) { toast(d.error,'error'); return; }
+      toast('Admin created! Phone: 0000000000 — log in now','success');
+    } catch(e){toast(e.message,'error');}
+  }
+
+  // ── Init ──
+  document.addEventListener('DOMContentLoaded', () => {
+    const user = Auth.getUser();
+    if (user) { document.getElementById('adminName').textContent = user.name; document.getElementById('adminInitial').textContent = user.name.charAt(0); }
+    loadDashboard();
+    loadNotifications();
+    loadPending();
+  });
+</script>
+</body>
+</html>

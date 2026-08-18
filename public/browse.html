@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Browse Equipment — REVVUP</title>
+  <meta name="description" content="Browse verified used business equipment across India at a fraction of new cost."/>
+  <meta property="og:title" content="Browse Equipment — REVVUP"/>
+  <meta property="og:description" content="Browse verified used business equipment across India at a fraction of new cost."/>
+  <meta property="og:type" content="website"/>
+  <meta property="og:site_name" content="REVVUP"/>
+  <meta name="twitter:card" content="summary_large_image"/>
+  <meta name="theme-color" content="#0E1420"/>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+  <link rel="stylesheet" href="/shared.css"/>
+  <style>
+    .browse-head { background: var(--white); border-bottom: 1px solid var(--steel); padding: 28px 0 22px; }
+    .browse-head h1 { font-size: 30px; font-weight: 800; margin-bottom: 6px; }
+    .browse-head p { color: var(--muted); font-size: 14.5px; }
+
+    .search-row { display: flex; gap: 10px; margin-top: 20px; }
+    .search-row .form-input { flex: 1; }
+
+    .layout { display: grid; grid-template-columns: 248px 1fr; gap: 28px; padding: 28px 0 80px; align-items: start; }
+
+    .filters { position: sticky; top: calc(var(--nav-h) + 20px); }
+    .filter-block { border-bottom: 1px solid var(--steel); padding: 16px 0; }
+    .filter-block:first-child { padding-top: 0; }
+    .filter-block:last-child { border-bottom: none; }
+    .filter-title {
+      font-family: var(--f-mono); font-size: 11px; font-weight: 600;
+      letter-spacing: .1em; text-transform: uppercase; color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .filter-opt {
+      display: flex; align-items: center; gap: 9px; padding: 5px 0;
+      font-size: 14px; cursor: pointer; color: var(--ink);
+      transition: color .12s;
+    }
+    .filter-opt:hover { color: var(--accent); }
+    .filter-opt input { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
+    .filter-count { margin-left: auto; font-family: var(--f-mono); font-size: 11.5px; color: var(--muted); }
+
+    .price-inputs { display: flex; gap: 8px; align-items: center; }
+    .price-inputs .form-input { padding: 8px 10px; font-size: 13px; font-family: var(--f-mono); }
+
+    .results-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 18px; gap: 12px; flex-wrap: wrap;
+    }
+    .results-count { font-size: 14px; color: var(--muted); }
+    .results-count strong { color: var(--ink); font-family: var(--f-mono); }
+
+    .active-chips { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 16px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--accent-soft); color: var(--accent-2);
+      border-radius: 100px; padding: 5px 12px; font-size: 12.5px; font-weight: 600;
+    }
+    .chip button { background: none; border: none; cursor: pointer; color: inherit; font-size: 13px; line-height: 1; padding: 0; }
+
+    .results-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+
+    .empty {
+      grid-column: 1/-1; text-align: center; padding: 72px 20px;
+      background: var(--white); border: 1px dashed var(--steel); border-radius: var(--radius-lg);
+    }
+    .empty-icon { font-size: 46px; margin-bottom: 14px; opacity: .5; }
+
+    .pagination { display: flex; gap: 6px; justify-content: center; margin-top: 36px; }
+    .page-btn {
+      min-width: 38px; height: 38px; border-radius: 9px;
+      border: 1.5px solid var(--steel); background: var(--white);
+      font-family: var(--f-mono); font-size: 14px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all .15s; color: var(--ink);
+    }
+    .page-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+    .page-btn.active { background: var(--ink); color: var(--white); border-color: var(--ink); }
+    .page-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+    .mobile-filter-btn { display: none; }
+
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+      .filters {
+        position: fixed; inset: 0; z-index: 2500; background: var(--white);
+        padding: 20px; overflow-y: auto; display: none;
+      }
+      .filters.open { display: block; }
+      .mobile-filter-btn { display: inline-flex; }
+      .results-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 620px) { .results-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<nav class="navbar" id="main-nav"></nav>
+
+<div class="page-wrap">
+  <div class="browse-head">
+    <div class="container">
+      <h1 id="pageTitle">Browse Equipment</h1>
+      <p id="pageSub">Verified business equipment from vetted sellers across India</p>
+      <div class="search-row">
+        <input class="form-input" id="searchInput" placeholder="Search ovens, CNC machines, treadmills, servers…"/>
+        <button class="btn btn-primary" onclick="applyFilters(1)">Search</button>
+        <button class="btn btn-ghost mobile-filter-btn" onclick="toggleFilters()">⚙ Filters</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="layout">
+
+      <!-- FILTERS -->
+      <aside class="filters" id="filterPanel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+          <strong style="font-family:var(--f-display);font-size:17px">Filters</strong>
+          <button class="btn btn-sm btn-ghost" onclick="clearFilters()">Reset</button>
+        </div>
+
+        <div class="filter-block">
+          <div class="filter-title">Category</div>
+          <div id="categoryFilters"></div>
+        </div>
+
+        <div class="filter-block">
+          <div class="filter-title">City</div>
+          <div id="cityFilters"></div>
+        </div>
+
+        <div class="filter-block">
+          <div class="filter-title">Condition Grade</div>
+          <label class="filter-opt"><input type="radio" name="grade" value="" checked onchange="applyFilters(1)"/> Any grade</label>
+          <label class="filter-opt"><input type="radio" name="grade" value="A" onchange="applyFilters(1)"/> <span class="grade grade-a" style="width:22px;height:22px;font-size:11px">A</span> Excellent</label>
+          <label class="filter-opt"><input type="radio" name="grade" value="B" onchange="applyFilters(1)"/> <span class="grade grade-b" style="width:22px;height:22px;font-size:11px">B</span> Good</label>
+          <label class="filter-opt"><input type="radio" name="grade" value="C" onchange="applyFilters(1)"/> <span class="grade grade-c" style="width:22px;height:22px;font-size:11px">C</span> Fair</label>
+        </div>
+
+        <div class="filter-block">
+          <div class="filter-title">Price Range (₹)</div>
+          <div class="price-inputs">
+            <input class="form-input" id="minPrice" type="number" placeholder="Min" onchange="applyFilters(1)"/>
+            <span style="color:var(--muted)">–</span>
+            <input class="form-input" id="maxPrice" type="number" placeholder="Max" onchange="applyFilters(1)"/>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
+            <button class="btn btn-sm btn-ghost" onclick="setPrice(0,100000)">Under 1L</button>
+            <button class="btn btn-sm btn-ghost" onclick="setPrice(100000,500000)">1–5L</button>
+            <button class="btn btn-sm btn-ghost" onclick="setPrice(500000,0)">5L+</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- RESULTS -->
+      <main>
+        <div class="results-bar">
+          <div class="results-count" id="resultsCount">Loading…</div>
+          <select class="form-select" id="sortSelect" style="width:auto" onchange="applyFilters(1)">
+            <option value="newest">Newest first</option>
+            <option value="price_asc">Price: Low to High</option>
+            <option value="price_desc">Price: High to Low</option>
+          </select>
+        </div>
+
+        <div class="active-chips" id="activeChips"></div>
+
+        <div class="results-grid" id="resultsGrid">
+          <div class="empty"><div class="spinner"></div></div>
+        </div>
+
+        <div class="pagination" id="pagination"></div>
+      </main>
+
+    </div>
+  </div>
+</div>
+
+<footer class="footer" id="main-footer"></footer>
+<script src="/shared.js"></script>
+<script>
+  const CATEGORIES = ['Restaurant','Food Truck','Gym','Manufacturing','IT','Office','Salon','Medical','Retail'];
+  const CITIES = ['Mumbai','Bangalore','Delhi','Pune','Hyderabad','Chennai','Surat','Ahmedabad'];
+  let currentPage = 1;
+
+  function buildFilterOptions() {
+    document.getElementById('categoryFilters').innerHTML =
+      `<label class="filter-opt"><input type="radio" name="cat" value="" checked onchange="applyFilters(1)"/> All categories</label>` +
+      CATEGORIES.map(c => `<label class="filter-opt"><input type="radio" name="cat" value="${c}" onchange="applyFilters(1)"/> ${c}</label>`).join('');
+    document.getElementById('cityFilters').innerHTML =
+      `<label class="filter-opt"><input type="radio" name="city" value="" checked onchange="applyFilters(1)"/> All cities</label>` +
+      CITIES.map(c => `<label class="filter-opt"><input type="radio" name="city" value="${c}" onchange="applyFilters(1)"/> ${c}</label>`).join('');
+  }
+
+  function readFilters() {
+    return {
+      q: document.getElementById('searchInput').value.trim(),
+      category: document.querySelector('input[name=cat]:checked')?.value || '',
+      city: document.querySelector('input[name=city]:checked')?.value || '',
+      grade: document.querySelector('input[name=grade]:checked')?.value || '',
+      min: document.getElementById('minPrice').value,
+      max: document.getElementById('maxPrice').value,
+      sort: document.getElementById('sortSelect').value,
+    };
+  }
+
+  async function applyFilters(page = 1) {
+    currentPage = page;
+    const f = readFilters();
+    const params = new URLSearchParams({ page, limit: 12, sort: f.sort });
+    if (f.q) params.set('q', f.q);
+    if (f.category) params.set('category', f.category);
+    if (f.city) params.set('city', f.city);
+    if (f.grade) params.set('grade', f.grade);
+    if (f.min) params.set('min', f.min);
+    if (f.max) params.set('max', f.max);
+
+    // reflect in URL so results are shareable
+    history.replaceState(null, '', '/browse.html?' + params.toString());
+
+    document.getElementById('resultsGrid').innerHTML = '<div class="empty"><div class="spinner"></div></div>';
+    renderChips(f);
+
+    try {
+      const data = await apiFetch('/api/listings?' + params.toString());
+      const grid = document.getElementById('resultsGrid');
+      document.getElementById('resultsCount').innerHTML =
+        `<strong>${data.total}</strong> ${data.total === 1 ? 'listing' : 'listings'} found`;
+
+      grid.innerHTML = data.listings.length
+        ? data.listings.map(listingCardHTML).join('')
+        : `<div class="empty">
+             <div class="empty-icon">🔍</div>
+             <h3 style="font-size:18px;font-weight:700;margin-bottom:6px">No equipment matches those filters</h3>
+             <p style="color:var(--muted);font-size:14px;margin-bottom:18px">Try widening your price range or clearing a filter.</p>
+             <button class="btn btn-primary" onclick="clearFilters()">Clear all filters</button>
+           </div>`;
+
+      renderPagination(data.page, data.pages);
+      initReveal();
+    } catch(e) {
+      document.getElementById('resultsGrid').innerHTML =
+        `<div class="empty"><div class="empty-icon">⚠️</div><p>Could not load listings. ${e.message}</p></div>`;
+    }
+  }
+
+  function renderChips(f) {
+    const chips = [];
+    if (f.q)        chips.push(['Search: ' + f.q, () => { document.getElementById('searchInput').value=''; applyFilters(1); }]);
+    if (f.category) chips.push([f.category, () => { document.querySelector('input[name=cat][value=""]').checked=true; applyFilters(1); }]);
+    if (f.city)     chips.push([f.city, () => { document.querySelector('input[name=city][value=""]').checked=true; applyFilters(1); }]);
+    if (f.grade)    chips.push(['Grade ' + f.grade, () => { document.querySelector('input[name=grade][value=""]').checked=true; applyFilters(1); }]);
+    if (f.min || f.max) chips.push([`₹${f.min||0} – ₹${f.max||'∞'}`, () => { setPrice('',''); }]);
+
+    const el = document.getElementById('activeChips');
+    el.innerHTML = '';
+    chips.forEach(([label, fn], i) => {
+      const c = document.createElement('span');
+      c.className = 'chip';
+      c.innerHTML = `${label} <button title="Remove">✕</button>`;
+      c.querySelector('button').onclick = fn;
+      el.appendChild(c);
+    });
+  }
+
+  function renderPagination(page, pages) {
+    if (pages <= 1) { document.getElementById('pagination').innerHTML = ''; return; }
+    let html = `<button class="page-btn" ${page===1?'disabled':''} onclick="applyFilters(${page-1})">‹</button>`;
+    for (let i = 1; i <= pages; i++) {
+      if (i === 1 || i === pages || Math.abs(i - page) <= 1) {
+        html += `<button class="page-btn ${i===page?'active':''}" onclick="applyFilters(${i})">${i}</button>`;
+      } else if (Math.abs(i - page) === 2) {
+        html += `<span style="align-self:center;color:var(--muted)">…</span>`;
+      }
+    }
+    html += `<button class="page-btn" ${page===pages?'disabled':''} onclick="applyFilters(${page+1})">›</button>`;
+    document.getElementById('pagination').innerHTML = html;
+  }
+
+  function setPrice(min, max) {
+    document.getElementById('minPrice').value = min || '';
+    document.getElementById('maxPrice').value = max || '';
+    applyFilters(1);
+  }
+
+  function clearFilters() {
+    document.getElementById('searchInput').value = '';
+    document.querySelector('input[name=cat][value=""]').checked = true;
+    document.querySelector('input[name=city][value=""]').checked = true;
+    document.querySelector('input[name=grade][value=""]').checked = true;
+    document.getElementById('minPrice').value = '';
+    document.getElementById('maxPrice').value = '';
+    document.getElementById('sortSelect').value = 'newest';
+    applyFilters(1);
+  }
+
+  function toggleFilters() {
+    document.getElementById('filterPanel').classList.toggle('open');
+  }
+
+  // Read filters from URL on load (shareable links)
+  function hydrateFromURL() {
+    const p = new URLSearchParams(location.search);
+    if (p.get('q'))    document.getElementById('searchInput').value = p.get('q');
+    if (p.get('min'))  document.getElementById('minPrice').value = p.get('min');
+    if (p.get('max'))  document.getElementById('maxPrice').value = p.get('max');
+    if (p.get('sort')) document.getElementById('sortSelect').value = p.get('sort');
+    ['cat|category','city|city','grade|grade'].forEach(pair => {
+      const [name, param] = pair.split('|');
+      const val = p.get(param);
+      if (val) {
+        const el = document.querySelector(`input[name=${name}][value="${val}"]`);
+        if (el) el.checked = true;
+      }
+    });
+    const cat = p.get('category');
+    if (cat) {
+      document.getElementById('pageTitle').textContent = cat + ' Equipment';
+      document.getElementById('pageSub').textContent = `Verified used ${cat.toLowerCase()} equipment from sellers across India`;
+    }
+  }
+
+  document.getElementById('searchInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') applyFilters(1);
+  });
+
+  document.addEventListener('DOMContentLoaded', () => {
+    buildFilterOptions();
+    hydrateFromURL();
+    applyFilters(Number(new URLSearchParams(location.search).get('page')) || 1);
+  });
+</script>
+</body>
+</html>

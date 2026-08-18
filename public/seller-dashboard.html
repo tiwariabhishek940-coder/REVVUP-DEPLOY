@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Seller Dashboard — REVVUP</title>
+  <link rel="stylesheet" href="/shared.css"/>
+  <style>
+    .dash-page { background:var(--bg); min-height:100vh; padding-bottom:60px; }
+    .dash-header { background:white; border-bottom:1px solid var(--border); padding:28px 5%; }
+    .dash-header-inner { max-width:1200px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; gap:20px; flex-wrap:wrap; }
+    .dash-welcome h1 { font-family:var(--f-display);font-size:24px;font-weight:800;margin-bottom:4px; }
+    .dash-welcome p { font-size:14px;color:var(--muted); }
+
+    .dash-body { max-width:1200px; margin:0 auto; padding:32px 5%; }
+
+    /* Stats */
+    .stats-grid { display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:32px; }
+    .stat-card { background:white;border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px; }
+    .stat-icon { font-size:28px;margin-bottom:10px; }
+    .stat-num { font-family:var(--f-display);font-size:30px;font-weight:800;color:var(--text);margin-bottom:4px; }
+    .stat-label { font-size:13px;color:var(--muted); }
+    .stat-change { font-size:12px;color:var(--success);font-weight:600;margin-top:4px; }
+
+    /* Listings table */
+    .listings-table { width:100%;border-collapse:collapse; }
+    .listings-table th { text-align:left;padding:10px 16px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);border-bottom:1px solid var(--border); }
+    .listings-table td { padding:14px 16px;font-size:14px;border-bottom:1px solid var(--border);vertical-align:middle; }
+    .listings-table tr:last-child td { border-bottom:none; }
+    .listings-table tr:hover td { background:var(--bg); }
+    .listing-row-title { font-weight:600;color:var(--text);margin-bottom:3px; }
+    .listing-row-meta { font-size:12px;color:var(--muted); }
+    .status-pill { padding:3px 10px;border-radius:100px;font-size:12px;font-weight:600; }
+    .status-active { background:#ECFDF5;color:#065F46; }
+    .status-sold { background:#EFF6FF;color:#1E40AF; }
+    .status-paused { background:#FFFBEB;color:#92400E; }
+
+    /* Messages */
+    .msg-list { display:flex;flex-direction:column; }
+    .msg-row { display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--border);cursor:pointer;transition:background .15s; }
+    .msg-row:last-child { border-bottom:none; }
+    .msg-row:hover { background:var(--bg); margin:0 -16px; padding-left:16px; padding-right:16px; }
+    .msg-avatar { width:40px;height:40px;border-radius:50%;background:var(--primary-light);color:var(--primary);display:flex;align-items:center;justify-content:center;font-family:var(--f-display);font-size:16px;font-weight:700;flex-shrink:0; }
+    .msg-info { flex:1;min-width:0; }
+    .msg-sender { font-weight:600;font-size:14px;margin-bottom:2px; }
+    .msg-preview { font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+    .msg-time { font-size:12px;color:var(--muted);flex-shrink:0; }
+    .msg-unread { width:8px;height:8px;border-radius:50%;background:var(--primary);flex-shrink:0; }
+
+    /* Inbox modal */
+    .inbox-modal { display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:8000;align-items:flex-end;justify-content:flex-end;padding:20px; }
+    .inbox-modal.open { display:flex; }
+    .inbox-box { background:white;border-radius:var(--radius-lg);width:380px;height:520px;display:flex;flex-direction:column;box-shadow:var(--shadow-lg);animation:modalIn .2s ease; }
+    .inbox-header { padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between; }
+    .inbox-header h3 { font-family:var(--f-display);font-size:16px;font-weight:700; }
+    .inbox-messages { flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px; }
+    .chat-msg { max-width:80%;padding:10px 14px;border-radius:12px;font-size:14px;line-height:1.5; }
+    .chat-msg.sent { background:var(--primary);color:white;align-self:flex-end;border-bottom-right-radius:4px; }
+    .chat-msg.recv { background:var(--bg);color:var(--text);align-self:flex-start;border-bottom-left-radius:4px; }
+    .chat-time { font-size:11px;opacity:.7;margin-top:4px; }
+    .inbox-footer { padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:8px; }
+    .inbox-footer input { flex:1;border:1.5px solid var(--border);border-radius:8px;padding:9px 12px;font-size:14px;font-family:var(--f-body);outline:none;transition:border-color .15s; }
+    .inbox-footer input:focus { border-color:var(--primary); }
+
+    @media(max-width:900px) { .stats-grid { grid-template-columns:1fr 1fr; } }
+    @media(max-width:640px) { .stats-grid { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+<nav class="navbar" id="main-nav"></nav>
+<div class="dash-page page-wrap">
+  <div class="dash-header">
+    <div class="dash-header-inner">
+      <div class="dash-welcome">
+        <h1 id="welcomeMsg">Seller Dashboard</h1>
+        <p id="welcomeSub">Loading your data...</p>
+      </div>
+      <a href="/post-listing.html" class="btn btn-primary">➕ Post New Listing</a>
+    </div>
+  </div>
+
+  <div class="dash-body">
+    <!-- Stats -->
+    <div class="stats-grid" id="statsGrid">
+      <div class="stat-card"><div class="spinner"></div></div>
+    </div>
+
+    <!-- Main Grid -->
+    <div style="display:grid;grid-template-columns:1fr 340px;gap:24px;align-items:start">
+
+      <!-- Listings -->
+      <div class="card">
+        <div class="card-header flex justify-between items-center">
+          <h2 style="font-family:var(--f-display);font-size:18px;font-weight:700">Your Listings</h2>
+          <div class="tab-nav" style="margin:0;width:auto">
+            <button class="tab-btn active" onclick="filterListings('active',this)">Active</button>
+            <button class="tab-btn" onclick="filterListings('all',this)">All</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto">
+          <table class="listings-table" id="listingsTable">
+            <thead><tr><th>Equipment</th><th>Price</th><th>Views</th><th>Inquiries</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="listingsTbody"><tr><td colspan="6" style="text-align:center;padding:40px"><div class="spinner"></div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Messages -->
+      <div>
+        <div class="card">
+          <div class="card-header flex justify-between items-center">
+            <h2 style="font-family:var(--f-display);font-size:18px;font-weight:700">Offers Received</h2>
+          </div>
+          <div id="offersList" style="padding:4px 0 16px"><div class="spinner" style="margin:20px auto"></div></div>
+        </div>
+
+        <div class="card" style="margin-bottom:20px">
+          <div style="padding:18px 20px;border-bottom:1px solid var(--steel)">
+            <h2 style="font-family:var(--f-display);font-size:18px;font-weight:700">Recent Messages</h2>
+            <span class="badge badge-blue" id="unreadBadge" style="display:none"></span>
+          </div>
+          <div class="card-body" style="padding:0 16px">
+            <div class="msg-list" id="msgList"><div style="text-align:center;padding:40px"><div class="spinner"></div></div></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:16px">
+          <div class="card-body">
+            <h3 style="font-family:var(--f-display);font-size:16px;font-weight:700;margin-bottom:14px">💡 Tips to Sell Faster</h3>
+            <div style="display:flex;flex-direction:column;gap:10px;font-size:13px;color:var(--muted)">
+              <div>📸 <strong style="color:var(--text-2)">More photos = 3x inquiries.</strong> Add 8–10 clear images.</div>
+              <div>💰 <strong style="color:var(--text-2)">Price 20% below market</strong> for faster offers.</div>
+              <div>🚀 <strong style="color:var(--text-2)">Boost your listing</strong> to appear at the top of search.</div>
+              <div>✅ <strong style="color:var(--text-2)">Complete GST verification</strong> for the trust badge.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Inbox Chat Modal -->
+<div class="inbox-modal" id="inboxModal">
+  <div class="inbox-box">
+    <div class="inbox-header">
+      <div>
+        <h3 id="inboxTitle">Chat</h3>
+        <div style="font-size:12px;color:var(--muted)" id="inboxSub"></div>
+      </div>
+      <button class="modal-close-btn" onclick="closeInbox()">✕</button>
+    </div>
+    <div class="inbox-messages" id="inboxMessages"></div>
+    <div class="inbox-footer">
+      <input type="text" id="replyInput" placeholder="Type a reply..." onkeydown="if(event.key==='Enter')sendReply()"/>
+      <button class="btn btn-primary btn-sm" onclick="sendReply()">Send</button>
+    </div>
+  </div>
+</div>
+
+<footer class="footer" id="main-footer"></footer>
+<script src="/shared.js"></script>
+<script>
+  let allListings = [];
+  let currentConv = null;
+
+  async function loadDashboard() {
+    if (!Auth.isLoggedIn()) { window.location = '/'; return; }
+    const user = Auth.getUser();
+    document.getElementById('welcomeMsg').textContent = `Welcome, ${user.name.split(' ')[0]} 👋`;
+    document.getElementById('welcomeSub').textContent = user.business_name ? `${user.business_name} — Seller Account` : 'Seller Account';
+
+    try {
+      const data = await apiFetch('/api/seller/dashboard');
+      allListings = data.listings;
+      renderStats(data.stats);
+      renderListings(allListings.filter(l => l.status === 'active'));
+      renderMessages(data.recent_messages);
+      if (data.stats.unread_messages > 0) {
+        const b = document.getElementById('unreadBadge');
+        b.textContent = data.stats.unread_messages + ' new';
+        b.style.display = 'inline-flex';
+      }
+    } catch(e) { toast('Failed to load dashboard', 'error'); }
+  }
+
+  function renderStats(s) {
+    document.getElementById('statsGrid').innerHTML = `
+      <div class="stat-card"><div class="stat-icon">📋</div><div class="stat-num">${s.active}</div><div class="stat-label">Active Listings</div></div>
+      <div class="stat-card"><div class="stat-icon">👁</div><div class="stat-num">${s.total_views.toLocaleString()}</div><div class="stat-label">Total Views</div></div>
+      <div class="stat-card"><div class="stat-icon">💬</div><div class="stat-num">${s.total_inquiries}</div><div class="stat-label">Inquiries Received</div></div>
+      <div class="stat-card"><div class="stat-icon">📩</div><div class="stat-num">${s.unread_messages}</div><div class="stat-label">Unread Messages</div><div class="stat-change">${s.unread_messages > 0 ? 'Action needed' : 'All caught up ✓'}</div></div>`;
+  }
+
+  function renderListings(listings) {
+    const tbody = document.getElementById('listingsTbody');
+    if (!listings.length) { tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="icon">📋</div><h3>No listings yet</h3><p><a href="/post-listing.html" style="color:var(--primary)">Post your first listing →</a></p></div></td></tr>`; return; }
+    tbody.innerHTML = listings.map(l => `
+      <tr>
+        <td>
+          <div style="display:flex;align-items:center;gap:10px">
+            <span style="font-size:28px">${l.emoji||'📦'}</span>
+            <div>
+              <div class="listing-row-title">${l.title}</div>
+              <div class="listing-row-meta">📍 ${l.city} · Listed ${timeAgo(l.created_at)}</div>
+            </div>
+          </div>
+        </td>
+        <td><strong>${fmtPrice(l.price)}</strong></td>
+        <td>${l.views||0}</td>
+        <td>${l.inquiries||0}</td>
+        <td><span class="status-pill status-${l.status}">${l.status}</span></td>
+        <td>
+          <div style="display:flex;gap:6px">
+            <a href="/listing.html?id=${l.id}" class="btn btn-ghost btn-sm">View</a>
+            <button class="btn btn-ghost btn-sm" onclick="editListing(${l.id})">Edit</button>
+            <button class="btn btn-sm" style="background:#FEF2F2;color:#DC2626;border:1px solid #FECACA" onclick="deleteListing(${l.id})">Delete</button>
+          </div>
+        </td>
+      </tr>`).join('');
+  }
+
+  function renderMessages(messages) {
+    const list = document.getElementById('msgList');
+    if (!messages.length) { list.innerHTML = '<div class="empty-state" style="padding:32px"><div class="icon" style="font-size:32px">💬</div><h3>No messages yet</h3></div>'; return; }
+    list.innerHTML = messages.map(m => `
+      <div class="msg-row" onclick="openInbox(${m.listing_id}, ${m.sender_id}, '${m.sender_name||'Buyer'}')">
+        <div class="msg-avatar">${(m.sender_name||'B').charAt(0)}</div>
+        <div class="msg-info">
+          <div class="msg-sender">${m.sender_name||'Buyer'}</div>
+          <div class="msg-preview">${m.content}</div>
+        </div>
+        <div>
+          <div class="msg-time">${timeAgo(m.created_at)}</div>
+          ${!m.read ? '<div class="msg-unread" style="margin:4px auto 0"></div>' : ''}
+        </div>
+      </div>`).join('');
+  }
+
+  function filterListings(status, btn) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderListings(status === 'all' ? allListings : allListings.filter(l => l.status === status));
+  }
+
+  async function deleteListing(id) {
+    if (!confirm('Delete this listing? This cannot be undone.')) return;
+    try {
+      await apiFetch(`/api/listings/${id}`, { method:'DELETE' });
+      toast('Listing deleted', 'success');
+      allListings = allListings.filter(l => l.id !== id);
+      renderListings(allListings.filter(l => l.status === 'active'));
+    } catch(e) { toast(e.message, 'error'); }
+  }
+
+  function editListing(id) {
+    toast('Edit feature — redirecting to listing...', 'default');
+    window.location = `/listing.html?id=${id}`;
+  }
+
+  async function openInbox(listingId, senderId, senderName) {
+    currentConv = { listingId, senderId, senderName };
+    document.getElementById('inboxTitle').textContent = senderName;
+    const listing = allListings.find(l => l.id === listingId);
+    document.getElementById('inboxSub').textContent = listing ? listing.title : '';
+    document.getElementById('inboxModal').classList.add('open');
+    document.body.style.overflow = 'hidden';
+
+    try {
+      const msgs = await apiFetch(`/api/messages?listing_id=${listingId}`);
+      await apiFetch('/api/messages/read', { method:'PUT', body:{ listing_id: listingId }});
+      const box = document.getElementById('inboxMessages');
+      const myId = Auth.getUser()?.id;
+      box.innerHTML = msgs.map(m => `
+        <div class="chat-msg ${m.sender_id === myId ? 'sent' : 'recv'}">
+          ${m.content}
+          <div class="chat-time">${timeAgo(m.created_at)}</div>
+        </div>`).join('') || '<div style="text-align:center;color:var(--muted);font-size:13px;padding:20px">No messages yet</div>';
+      box.scrollTop = box.scrollHeight;
+    } catch(e) { toast('Failed to load messages', 'error'); }
+  }
+
+  function closeInbox() {
+    document.getElementById('inboxModal').classList.remove('open');
+    document.body.style.overflow = '';
+    currentConv = null;
+  }
+
+  async function sendReply() {
+    if (!currentConv) return;
+    const input = document.getElementById('replyInput');
+    const content = input.value.trim();
+    if (!content) return;
+    try {
+      const msg = await apiFetch('/api/messages', { method:'POST', body:{
+        listing_id: currentConv.listingId, receiver_id: currentConv.senderId, content
+      }});
+      input.value = '';
+      const box = document.getElementById('inboxMessages');
+      const div = document.createElement('div');
+      div.className = 'chat-msg sent';
+      div.innerHTML = `${msg.content}<div class="chat-time">just now</div>`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    } catch(e) { toast(e.message, 'error'); }
+  }
+
+  async function showReviewNotices() {
+    try {
+      const d = await apiFetch('/api/seller/dashboard');
+      const flagged = d.listings.filter(l => ['pending','rejected','changes_requested'].includes(l.status));
+      if (!flagged.length) return;
+      const el = document.getElementById('reviewNotice');
+      if (!el) return;
+      el.innerHTML = flagged.map(l => {
+        const isPending = l.status === 'pending';
+        return `<div class="card" style="padding:16px 20px;margin-bottom:12px;border-left:4px solid ${isPending?'#E8A33D':'#C2382C'}">
+          <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+            <span style="font-size:24px">${l.emoji||'📦'}</span>
+            <div style="flex:1;min-width:200px">
+              <div style="font-weight:700;font-size:14.5px;margin-bottom:3px">${l.title}</div>
+              <div style="font-size:13px;color:var(--muted)">
+                ${isPending
+                  ? 'Under review by our team — usually approved within a few hours.'
+                  : `<strong style="color:var(--danger)">${l.status === 'rejected' ? 'Not approved' : 'Changes requested'}:</strong> ${l.rejection_reason||''}`}
+              </div>
+            </div>
+            ${isPending ? '<span class="badge badge-amber">⏳ Under Review</span>'
+                        : `<a href="/post-listing.html?edit=${l.id}" class="btn btn-sm btn-primary">Edit & Resubmit</a>`}
+          </div>
+        </div>`;
+      }).join('');
+    } catch(e) {}
+  }
+
+  async function loadOffers() {
+    try {
+      const offers = (await apiFetch('/api/offers')).filter(o => o.seller_id === Auth.getUser().id);
+      const el = document.getElementById('offersList');
+      const pillFor = st => ({pending:'badge-amber',accepted:'badge-green',rejected:'badge-red',countered:'badge-blue'}[st]||'badge-blue');
+      el.innerHTML = offers.length ? offers.map(o => `
+        <div style="padding:14px 20px;border-bottom:1px solid var(--steel);display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+          <div style="font-size:26px">${o.listing_emoji||'📦'}</div>
+          <div style="flex:1;min-width:180px">
+            <div style="font-weight:700;font-size:14px;margin-bottom:2px">${o.listing_title}</div>
+            <div style="font-size:12.5px;color:var(--muted)">
+              ${o.buyer_name} offered <strong style="font-family:var(--f-mono);color:var(--ink)">₹${o.amount.toLocaleString('en-IN')}</strong>
+              <span style="text-decoration:line-through;opacity:.6">₹${o.asking_price.toLocaleString('en-IN')}</span>
+              · ${timeAgo(o.created_at)}
+            </div>
+            ${o.message ? `<div style="font-size:13px;color:var(--muted);margin-top:5px;font-style:italic">"${o.message}"</div>` : ''}
+            ${o.counter_amount ? `<div style="font-size:12.5px;color:var(--accent);margin-top:4px">You countered: ₹${o.counter_amount.toLocaleString('en-IN')}</div>` : ''}
+          </div>
+          ${o.status === 'pending' ? `
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="btn btn-sm btn-success" onclick="respondOffer(${o.id},'accepted')">Accept</button>
+              <button class="btn btn-sm btn-ghost" onclick="counterOffer(${o.id}, ${o.amount})">Counter</button>
+              <button class="btn btn-sm btn-danger" onclick="respondOffer(${o.id},'rejected')">Decline</button>
+            </div>`
+            : `<span class="badge ${pillFor(o.status)}">${o.status}</span>`}
+        </div>`).join('')
+        : '<p style="padding:24px 20px;color:var(--muted);font-size:14px">No offers yet. Offers from buyers will appear here.</p>';
+    } catch(e) { document.getElementById('offersList').innerHTML = '<p style="padding:20px;color:var(--muted)">Could not load offers.</p>'; }
+  }
+
+  async function respondOffer(id, status) {
+    try {
+      await apiFetch(`/api/offers/${id}`, { method:'PUT', body:{ status }});
+      toast(status === 'accepted' ? 'Offer accepted — buyer notified' : 'Offer declined', 'success');
+      loadOffers();
+    } catch(e) { toast(e.message, 'error'); }
+  }
+
+  async function counterOffer(id, current) {
+    const amt = prompt('Enter your counter offer (₹):', Math.round(current * 1.1));
+    if (!amt) return;
+    try {
+      await apiFetch(`/api/offers/${id}`, { method:'PUT', body:{ status:'countered', counter_amount:Number(amt) }});
+      toast('Counter offer sent', 'success');
+      loadOffers();
+    } catch(e) { toast(e.message, 'error'); }
+  }
+
+  function statusPill(l) {
+    const map = {
+      active:            ['badge-green','Live'],
+      pending:           ['badge-amber','⏳ Under Review'],
+      rejected:          ['badge-red','✕ Rejected'],
+      changes_requested: ['badge-amber','✎ Changes Requested'],
+      sold:              ['badge-blue','Sold'],
+      in_escrow:         ['badge-blue','In Escrow'],
+      paused:            ['badge-blue','Paused'],
+    };
+    const [cls, label] = map[l.status] || ['badge-blue', l.status];
+    return `<span class="badge ${cls}">${label}</span>`;
+  }
+
+  document.addEventListener('DOMContentLoaded', () => { loadDashboard(); loadOffers(); showReviewNotices(); });
+</script>
+</body>
+</html>

@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>List Your Equipment — REVVUP</title>
+  <meta name="description" content="List used business equipment free on REVVUP and reach verified buyers across India."/>
+  <meta property="og:title" content="List Your Equipment — REVVUP"/>
+  <meta property="og:description" content="List used business equipment free on REVVUP and reach verified buyers across India."/>
+  <meta property="og:type" content="website"/>
+  <meta property="og:site_name" content="REVVUP"/>
+  <meta name="twitter:card" content="summary_large_image"/>
+  <meta name="theme-color" content="#0E1420"/>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+  <link rel="stylesheet" href="/shared.css"/>
+  <style>
+    .post-page { background:var(--bg); min-height:100vh; padding: 40px 0 80px; }
+    .post-wrap { max-width:720px; margin:0 auto; padding:0 5%; }
+    .post-header { text-align:center; margin-bottom:40px; }
+    .post-header h1 { font-family:var(--f-display);font-size:32px;font-weight:800;margin-bottom:8px; }
+    .post-header p { color:var(--muted); font-size:15px; }
+
+    /* Steps indicator */
+    .steps-indicator { display:flex;align-items:center;justify-content:center;gap:0;margin-bottom:40px; }
+    .step-dot { width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;border:2px solid var(--border);background:white;color:var(--muted);transition:all .3s;flex-shrink:0; }
+    .step-dot.active { border-color:var(--primary);background:var(--primary);color:white; }
+    .step-dot.done { border-color:var(--success);background:var(--success);color:white; }
+    .step-line { flex:1;height:2px;background:var(--border);max-width:80px;transition:background .3s; }
+    .step-line.done { background:var(--success); }
+    .step-label { font-size:12px;color:var(--muted);text-align:center;margin-top:6px;font-weight:500; }
+    .steps-labels { display:flex;justify-content:space-between;max-width:320px;margin:0 auto 36px; }
+
+    /* Step panels */
+    .step-panel { display:none; }
+    .step-panel.active { display:block; animation:fadeIn .3s ease; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+    /* Category picker */
+    .cat-picker { display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:8px; }
+    .cat-pick { background:white;border:1.5px solid var(--border);border-radius:12px;padding:16px 8px;text-align:center;cursor:pointer;transition:all .2s; }
+    .cat-pick:hover { border-color:var(--primary); }
+    .cat-pick.selected { border-color:var(--primary);background:var(--primary-light); }
+    .cat-pick-icon { font-size:28px;margin-bottom:6px; }
+    .cat-pick-label { font-size:12px;font-weight:600;color:var(--text); }
+
+    /* Photo upload */
+    .photo-drop { border:2px dashed var(--border);border-radius:12px;padding:40px;text-align:center;cursor:pointer;transition:all .2s;background:white; }
+    .photo-drop:hover { border-color:var(--primary);background:var(--primary-light); }
+    .photo-drop-icon { font-size:40px;margin-bottom:12px; }
+    .photo-drop p { font-size:14px;color:var(--muted); }
+    .photo-previews { display:flex;flex-wrap:wrap;gap:8px;margin-top:12px; }
+    .photo-preview { width:80px;height:80px;border-radius:8px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:30px;border:1px solid var(--border); }
+
+    /* Price input */
+    .price-input-wrap { position:relative; }
+    .price-input-wrap::before { content:'₹';position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:16px;font-weight:600;color:var(--muted); }
+    .price-input-wrap input { padding-left:36px; }
+
+    /* Preview */
+    .preview-panel { background:white;border:1px solid var(--border);border-radius:var(--radius-lg);padding:24px;margin-bottom:20px; }
+    .preview-emoji { font-size:64px;text-align:center;margin-bottom:12px; }
+    .preview-title { font-family:var(--f-display);font-size:20px;font-weight:800;margin-bottom:8px; }
+
+    .nav-btns { display:flex;justify-content:space-between;align-items:center;margin-top:28px; }
+  </style>
+</head>
+<body>
+<nav class="navbar" id="main-nav"></nav>
+<div class="post-page page-wrap">
+  <div class="post-wrap">
+    <div class="post-header">
+      <h1>Post Your Equipment</h1>
+      <p>Takes less than 10 minutes. Reach thousands of buyers instantly.</p>
+    </div>
+
+    <div class="steps-indicator">
+      <div class="step-dot active" id="dot1">1</div>
+      <div class="step-line" id="line1"></div>
+      <div class="step-dot" id="dot2">2</div>
+      <div class="step-line" id="line2"></div>
+      <div class="step-dot" id="dot3">3</div>
+    </div>
+    <div class="steps-labels">
+      <span class="step-label">Category & Photos</span>
+      <span class="step-label">Equipment Details</span>
+      <span class="step-label">Pricing & Publish</span>
+    </div>
+
+    <!-- STEP 1 -->
+    <div class="step-panel active" id="panel1">
+      <div class="card card-body">
+        <h3 style="font-family:var(--f-display);font-size:18px;font-weight:700;margin-bottom:20px">What are you selling?</h3>
+        <div class="cat-picker" id="catPicker">
+          <div class="cat-pick" onclick="selectCat(this,'Manufacturing','🏭')"><div class="cat-pick-icon">🏭</div><div class="cat-pick-label">Manufacturing</div></div>
+          <div class="cat-pick" onclick="selectCat(this,'Restaurant','🍽️')"><div class="cat-pick-icon">🍽️</div><div class="cat-pick-label">Restaurant</div></div>
+          <div class="cat-pick" onclick="selectCat(this,'Food Truck','🚚')"><div class="cat-pick-icon">🚚</div><div class="cat-pick-label">Food Truck & Van</div></div>
+          <div class="cat-pick" onclick="selectCat(this,'Gym','💪')"><div class="cat-pick-icon">💪</div><div class="cat-pick-label">Gym & Fitness</div></div>
+          <div class="cat-pick" onclick="selectCat(this,'IT','💻')"><div class="cat-pick-icon">💻</div><div class="cat-pick-label">IT & Tech</div></div>
+          <div class="cat-pick" onclick="selectCat(this,'Office','🪑')"><div class="cat-pick-icon">🪑</div><div class="cat-pick-label">Office</div></div>
+          <div class="cat-pick" onclick="selectCat(this,'Salon','💈')"><div class="cat-pick-icon">💈</div><div class="cat-pick-label">Salon</div></div>
+          <div class="cat-pick" onclick="selectCat(this,'Medical','🏥')"><div class="cat-pick-icon">🏥</div><div class="cat-pick-label">Medical</div></div>
+          <div class="cat-pick" onclick="selectCat(this,'Other','📦')"><div class="cat-pick-icon">📦</div><div class="cat-pick-label">Other</div></div>
+        </div>
+
+        <h3 style="font-family:var(--f-display);font-size:18px;font-weight:700;margin:28px 0 16px">Add Photos</h3>
+        <div class="photo-drop" onclick="document.getElementById('photoInput').click()">
+          <input type="file" id="photoInput" accept="image/*" multiple style="display:none" onchange="handlePhotos(this)"/>
+          <div class="photo-drop-icon">📷</div>
+          <p><strong>Click to upload photos</strong><br/>or drag and drop — JPG, PNG up to 10MB each</p>
+          <p style="font-size:12px;margin-top:6px;color:#94A3B8">Add at least 3 photos for best results</p>
+        </div>
+        <div class="photo-previews" id="photoPreviews"></div>
+      </div>
+      <div class="nav-btns">
+        <span></span>
+        <button class="btn btn-primary btn-lg" onclick="nextStep(1)">Continue →</button>
+      </div>
+    </div>
+
+    <!-- STEP 2 -->
+    <div class="step-panel" id="panel2">
+      <div class="card card-body">
+        <h3 style="font-family:var(--f-display);font-size:18px;font-weight:700;margin-bottom:20px">Equipment Details</h3>
+        <div class="form-group">
+          <label class="form-label">Equipment Title <span style="color:var(--danger)">*</span></label>
+          <input class="form-input" id="f_title" placeholder="e.g. Rational SelfCooking Center 6-Grid Combi Oven"/>
+          <div class="form-hint">Be specific — include brand, model, and key specs</div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Brand / Make</label>
+            <input class="form-input" id="f_brand" placeholder="e.g. Rational, Haas, Dell"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Condition Grade <span style="color:var(--danger)">*</span></label>
+            <select class="form-select" id="f_grade">
+              <option value="A">Grade A — Excellent condition</option>
+              <option value="B" selected>Grade B — Good condition, minor wear</option>
+              <option value="C">Grade C — Fair, visible wear</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Age (years) <span style="color:var(--danger)">*</span></label>
+            <input class="form-input" type="number" id="f_age" min="0" max="30" placeholder="2" step="0.5"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Reason for Selling</label>
+            <select class="form-select" id="f_reason">
+              <option>Business closure / winding down</option>
+              <option>Upgrading equipment</option>
+              <option>Downsizing operations</option>
+              <option>Pivoting to different business</option>
+              <option>Surplus / no longer needed</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description <span style="color:var(--danger)">*</span></label>
+          <textarea class="form-textarea" id="f_desc" rows="6" placeholder="Describe the equipment in detail — specifications, condition notes, what's included, pickup arrangements..."></textarea>
+          <div class="form-hint">The more detail you provide, the more serious inquiries you'll receive</div>
+        </div>
+      </div>
+      <div class="nav-btns">
+        <button class="btn btn-ghost" onclick="prevStep(2)">← Back</button>
+        <button class="btn btn-primary btn-lg" onclick="nextStep(2)">Continue →</button>
+      </div>
+    </div>
+
+    <!-- STEP 3 -->
+    <div class="step-panel" id="panel3">
+      <div class="card card-body" style="margin-bottom:16px">
+        <h3 style="font-family:var(--f-display);font-size:18px;font-weight:700;margin-bottom:20px">Pricing & Location</h3>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Asking Price (₹) <span style="color:var(--danger)">*</span></label>
+            <div class="price-input-wrap"><input class="form-input" type="number" id="f_price" placeholder="220000"/></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Original Purchase Price (₹)</label>
+            <div class="price-input-wrap"><input class="form-input" type="number" id="f_orig" placeholder="680000"/></div>
+            <div class="form-hint">Helps buyers see the savings</div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">City <span style="color:var(--danger)">*</span></label>
+            <select class="form-select" id="f_city">
+              <option>Mumbai</option><option>Delhi</option><option>Bangalore</option>
+              <option>Hyderabad</option><option>Pune</option><option>Chennai</option>
+              <option>Ahmedabad</option><option>Kolkata</option><option>Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Pickup / Delivery</label>
+            <select class="form-select" id="f_delivery">
+              <option>Self pickup only</option>
+              <option>Open to arranging transport</option>
+              <option>Can deliver within city</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Preview -->
+      <div class="preview-panel" id="previewPanel" style="display:none">
+        <h3 style="font-family:var(--f-display);font-size:16px;font-weight:700;margin-bottom:16px;color:var(--muted)">Preview</h3>
+        <div class="preview-emoji" id="prevEmoji">📦</div>
+        <div class="preview-title" id="prevTitle">Your Equipment Title</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px" id="prevAttrs"></div>
+        <div style="font-size:24px;font-family:var(--f-display);font-weight:800" id="prevPrice"></div>
+      </div>
+
+      <div class="card card-body" style="background:#FFFBEB;border-color:#FDE68A">
+        <div style="font-size:13px;color:#92400E;line-height:1.7">
+          <strong>Before publishing:</strong> By listing on REVVUP you confirm this equipment is legitimate business property and you have the authority to sell it. REVVUP may verify your listing before it goes live.
+        </div>
+      </div>
+
+      <div class="nav-btns">
+        <button class="btn btn-ghost" onclick="prevStep(3)">← Back</button>
+        <button class="btn btn-success btn-lg" id="publishBtn" onclick="publish()">Submit for Review →</button>
+      </div>
+    </div>
+
+    <!-- SUCCESS -->
+    <div class="step-panel" id="panelSuccess">
+      <div class="card card-body text-center" style="padding:60px 40px">
+        <div style="font-size:64px;margin-bottom:16px">📤</div>
+        <h2 style="font-family:var(--f-display);font-size:28px;font-weight:800;margin-bottom:8px">Submitted for Review</h2>
+        <p style="color:var(--muted);font-size:15px;margin-bottom:20px;max-width:440px;margin-left:auto;margin-right:auto">Our team reviews every listing before it goes live — usually within a few hours. You'll get a notification the moment it's approved.</p>
+        <div style="background:var(--accent-soft);border-radius:12px;padding:16px 20px;max-width:420px;margin:0 auto 28px;text-align:left">
+          <div style="font-family:var(--f-mono);font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--accent-2);margin-bottom:8px">What happens next</div>
+          <div style="font-size:13.5px;color:#37414F;line-height:1.9">
+            1. We check photos, description and pricing<br/>
+            2. You get notified on approval (or with changes needed)<br/>
+            3. Your listing goes live to buyers across India
+          </div>
+        </div>
+        <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+          <a href="/seller-dashboard.html" class="btn btn-primary btn-lg">View Dashboard →</a>
+          <button class="btn btn-ghost btn-lg" onclick="resetForm()">Post Another</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+<footer class="footer" id="main-footer"></footer>
+<script src="/shared.js"></script>
+<script>
+  let formData = { category: '', emoji: '📦', images: [] };
+  let currentStep = 1;
+
+  function selectCat(el, cat, emoji) {
+    document.querySelectorAll('.cat-pick').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    formData.category = cat;
+    formData.emoji = emoji;
+  }
+
+  async function handlePhotos(input) {
+    if (!input.files.length) return;
+    if (!Auth.isLoggedIn()) { toast('Log in first to upload photos', 'error'); openAuthModal('signup'); return; }
+    if (formData.images.length >= 6) { toast('Maximum 6 photos', 'error'); return; }
+    const prev = document.getElementById('photoPreviews');
+    const loading = document.createElement('div');
+    loading.className = 'photo-preview';
+    loading.innerHTML = '<div class="spinner"></div>';
+    prev.appendChild(loading);
+    try {
+      const urls = await uploadImages(input.files);
+      loading.remove();
+      urls.forEach(u => {
+        if (formData.images.length >= 6) return;
+        formData.images.push(u);
+      });
+      renderPhotoPreviews();
+      toast(`${urls.length} photo${urls.length>1?'s':''} uploaded`, 'success');
+    } catch(e) {
+      loading.remove();
+      toast(e.message, 'error');
+    }
+    input.value = '';
+  }
+
+  function renderPhotoPreviews() {
+    const prev = document.getElementById('photoPreviews');
+    prev.innerHTML = formData.images.map((u, i) => `
+      <div class="photo-preview" style="position:relative;overflow:hidden;padding:0">
+        <img src="${u}" style="width:100%;height:100%;object-fit:cover"/>
+        <button onclick="removePhoto(${i})" style="position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;border:none;background:rgba(14,20,32,.75);color:white;font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center">✕</button>
+        ${i===0 ? '<span style="position:absolute;bottom:3px;left:3px;background:rgba(14,20,32,.75);color:white;font-size:9px;padding:1px 6px;border-radius:4px">Cover</span>' : ''}
+      </div>`).join('');
+  }
+
+  function removePhoto(i) {
+    formData.images.splice(i, 1);
+    renderPhotoPreviews();
+  }
+
+  function setStep(n) {
+    for (let i = 1; i <= 3; i++) {
+      document.getElementById(`panel${i}`).classList.remove('active');
+      const dot = document.getElementById(`dot${i}`);
+      dot.classList.remove('active','done');
+      if (i < n) dot.classList.add('done');
+      else if (i === n) dot.classList.add('active');
+    }
+    for (let i = 1; i <= 2; i++) {
+      document.getElementById(`line${i}`).classList.toggle('done', i < n);
+    }
+    document.getElementById(`panel${n}`).classList.add('active');
+    currentStep = n;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function nextStep(from) {
+    if (from === 1) {
+      if (!formData.category) { toast('Please select a category', 'error'); return; }
+    }
+    if (from === 2) {
+      const title = document.getElementById('f_title').value.trim();
+      const desc  = document.getElementById('f_desc').value.trim();
+      const age   = document.getElementById('f_age').value;
+      if (!title) { toast('Please enter an equipment title', 'error'); return; }
+      if (!desc)  { toast('Please add a description', 'error'); return; }
+      if (!age)   { toast('Please enter equipment age', 'error'); return; }
+      updatePreview();
+    }
+    setStep(from + 1);
+  }
+
+  function prevStep(from) { setStep(from - 1); }
+
+  function updatePreview() {
+    const title = document.getElementById('f_title').value;
+    const price = document.getElementById('f_price').value;
+    const grade = document.getElementById('f_grade').value;
+    const age   = document.getElementById('f_age').value;
+    const city  = document.getElementById('f_city')?.value || '';
+
+    const pe = document.getElementById('prevEmoji');
+    if (formData.images.length) {
+      pe.innerHTML = `<img src="${formData.images[0]}" style="width:120px;height:90px;object-fit:cover;border-radius:10px;margin:0 auto;display:block"/>`;
+    } else {
+      pe.textContent = formData.emoji;
+    }
+    document.getElementById('prevTitle').textContent  = title || 'Your Equipment';
+    document.getElementById('prevPrice').textContent  = price ? fmtPrice(Number(price)) : '—';
+    document.getElementById('prevAttrs').innerHTML    = `${gradeBadge(grade)}<span class="attr-pill">📍 ${city}</span><span class="attr-pill">🕐 ${age} yr${age!=1?'s':''}</span>`;
+    document.getElementById('previewPanel').style.display = 'block';
+  }
+
+  async function publish() {
+    if (!Auth.isLoggedIn()) { openAuthModal('signup'); return; }
+    const title = document.getElementById('f_title').value.trim();
+    const desc  = document.getElementById('f_desc').value.trim();
+    const price = document.getElementById('f_price').value;
+    const orig  = document.getElementById('f_orig').value;
+    const age   = document.getElementById('f_age').value;
+    const grade = document.getElementById('f_grade').value;
+    const city  = document.getElementById('f_city').value;
+    if (!title || !price) { toast('Title and price are required', 'error'); return; }
+
+    const btn = document.getElementById('publishBtn');
+    btn.disabled = true; btn.textContent = 'Publishing...';
+
+    try {
+      await apiFetch('/api/listings', { method: 'POST', body: {
+        title, description: desc, category: formData.category, emoji: formData.emoji,
+        images: formData.images,
+        price: Number(price), original_price: orig ? Number(orig) : null,
+        condition_grade: grade, age_years: Number(age), city,
+      }});
+      document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('panelSuccess').classList.add('active');
+    } catch(e) {
+      toast(e.message, 'error');
+      btn.disabled = false; btn.textContent = 'Submit for Review →';
+    }
+  }
+
+  function resetForm() {
+    document.getElementById('panelSuccess').classList.remove('active');
+    document.getElementById('f_title').value = '';
+    document.getElementById('f_desc').value = '';
+    document.getElementById('f_price').value = '';
+    document.getElementById('f_orig').value = '';
+    document.getElementById('f_age').value = '';
+    formData = { category: '', emoji: '📦', images: [] };
+    document.getElementById('photoPreviews').innerHTML = '';
+    document.querySelectorAll('.cat-pick').forEach(c => c.classList.remove('selected'));
+    setStep(1);
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    if (!Auth.isLoggedIn()) {
+      toast('Please log in to post a listing', 'error');
+      setTimeout(() => openAuthModal('signup'), 500);
+    }
+  });
+</script>
+</body>
+</html>

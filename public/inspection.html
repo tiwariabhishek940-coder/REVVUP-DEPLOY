@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Book an Inspection — REVVUP</title>
+  <meta name="description" content="Book a certified third-party inspection before you buy used equipment."/>
+  <meta property="og:title" content="Book an Inspection — REVVUP"/>
+  <meta property="og:description" content="Book a certified third-party inspection before you buy used equipment."/>
+  <meta property="og:type" content="website"/>
+  <meta property="og:site_name" content="REVVUP"/>
+  <meta name="twitter:card" content="summary_large_image"/>
+  <meta name="theme-color" content="#0E1420"/>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+  <link rel="stylesheet" href="/shared.css"/>
+  <style>
+    .insp-page { background:var(--bg); min-height:100vh; padding:48px 0 80px; }
+    .insp-wrap { max-width:760px; margin:0 auto; padding:0 5%; }
+    .insp-header { margin-bottom:36px; }
+    .insp-header h1 { font-family:var(--f-display);font-size:28px;font-weight:800;margin-bottom:6px; }
+    .insp-header p { color:var(--muted);font-size:15px; }
+
+    .listing-banner {
+      display:flex; align-items:center; gap:16px;
+      background:white; border:1px solid var(--border); border-radius:var(--radius-lg);
+      padding:18px 20px; margin-bottom:28px;
+    }
+    .listing-banner-emoji { font-size:40px; }
+    .listing-banner-title { font-family:var(--f-display);font-size:17px;font-weight:700; }
+    .listing-banner-meta { font-size:13px;color:var(--muted); }
+
+    /* Inspector type cards */
+    .insp-types { display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:8px; }
+    .insp-type-card {
+      border:2px solid var(--border); border-radius:14px; padding:20px 16px;
+      cursor:pointer; transition:all .2s; text-align:center; background:white;
+    }
+    .insp-type-card:hover { border-color:var(--primary); }
+    .insp-type-card.selected { border-color:var(--primary); background:var(--primary-light); }
+    .insp-type-icon { font-size:30px; margin-bottom:10px; }
+    .insp-type-name { font-family:var(--f-display);font-size:15px;font-weight:700;margin-bottom:4px; }
+    .insp-type-fee { font-size:18px;font-weight:800;color:var(--primary);margin-bottom:6px; }
+    .insp-type-desc { font-size:12px;color:var(--muted);line-height:1.5; }
+
+    /* Time slots */
+    .time-slots { display:flex;gap:10px;flex-wrap:wrap;margin-top:6px; }
+    .time-slot { padding:8px 16px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;transition:all .15s;background:white; }
+    .time-slot:hover { border-color:var(--primary); }
+    .time-slot.selected { border-color:var(--primary);background:var(--primary-light);color:var(--primary);font-weight:700; }
+
+    /* Summary */
+    .summary-card { background:var(--navy,#0F172A);border-radius:14px;padding:24px;color:white;margin-bottom:20px; }
+    .summary-row { display:flex;justify-content:space-between;font-size:14px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08); }
+    .summary-row:last-child { border-bottom:none; }
+    .summary-row .label { color:rgba(255,255,255,.6); }
+    .summary-total { display:flex;justify-content:space-between;font-size:18px;font-weight:800;color:white;padding-top:14px;margin-top:4px; }
+
+    /* Confirmation */
+    .confirm-screen { display:none;text-align:center;padding:60px 40px; }
+    .confirm-screen.show { display:block; }
+    @media(max-width:640px) { .insp-types{grid-template-columns:1fr} }
+  </style>
+</head>
+<body>
+<nav class="navbar" id="main-nav"></nav>
+<div class="insp-page page-wrap">
+  <div class="insp-wrap">
+
+    <div id="bookingForm">
+      <div class="insp-header">
+        <h1>🔍 Book an Inspection</h1>
+        <p>Have a certified inspector verify the equipment on-site before you commit to buying.</p>
+      </div>
+
+      <div class="listing-banner" id="listingBanner">
+        <div class="spinner"></div>
+      </div>
+
+      <div class="card card-body" style="margin-bottom:20px">
+        <h3 style="font-family:var(--f-display);font-size:18px;font-weight:700;margin-bottom:20px">Choose Inspection Type</h3>
+        <div class="insp-types">
+          <div class="insp-type-card" onclick="selectType(this,'basic',500)">
+            <div class="insp-type-icon">👁</div>
+            <div class="insp-type-name">Basic Check</div>
+            <div class="insp-type-fee">₹500</div>
+            <div class="insp-type-desc">Visual inspection, power-on test, basic functional check</div>
+          </div>
+          <div class="insp-type-card selected" onclick="selectType(this,'standard',1200)">
+            <div class="insp-type-icon">🔍</div>
+            <div class="insp-type-name">Standard</div>
+            <div class="insp-type-fee">₹1,200</div>
+            <div class="insp-type-desc">Detailed condition report, component check, usage assessment</div>
+          </div>
+          <div class="insp-type-card" onclick="selectType(this,'premium',2500)">
+            <div class="insp-type-icon">🏆</div>
+            <div class="insp-type-name">Premium</div>
+            <div class="insp-type-fee">₹2,500</div>
+            <div class="insp-type-desc">Full technical audit, video report, replacement cost estimate</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card card-body" style="margin-bottom:20px">
+        <h3 style="font-family:var(--f-display);font-size:18px;font-weight:700;margin-bottom:20px">Schedule</h3>
+        <div class="form-group">
+          <label class="form-label">Preferred Date <span style="color:var(--danger)">*</span></label>
+          <input class="form-input" type="date" id="prefDate" min=""/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Preferred Time</label>
+          <div class="time-slots">
+            <div class="time-slot selected" onclick="selectTime(this,'Morning (9am–12pm)')">Morning (9–12)</div>
+            <div class="time-slot" onclick="selectTime(this,'Afternoon (12pm–3pm)')">Afternoon (12–3)</div>
+            <div class="time-slot" onclick="selectTime(this,'Evening (3pm–6pm)')">Evening (3–6)</div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Notes for Inspector</label>
+          <textarea class="form-textarea" id="inspNotes" placeholder="Any specific concerns, access instructions, or questions for the inspector..." rows="3"></textarea>
+        </div>
+      </div>
+
+      <div class="summary-card">
+        <div style="font-family:var(--f-display);font-size:16px;font-weight:700;margin-bottom:16px">Booking Summary</div>
+        <div class="summary-row"><span class="label">Inspection Type</span><span id="sumType">Standard</span></div>
+        <div class="summary-row"><span class="label">Date</span><span id="sumDate">Select date</span></div>
+        <div class="summary-row"><span class="label">Time</span><span id="sumTime">Morning (9–12)</span></div>
+        <div class="summary-row"><span class="label">City</span><span id="sumCity">—</span></div>
+        <div class="summary-total"><span>Inspection Fee</span><span id="sumFee">₹1,200</span></div>
+        <div style="font-size:12px;color:rgba(255,255,255,.4);margin-top:10px">
+          Fee is payable on-site to the inspector after completion. REVVUP does not charge upfront.
+        </div>
+      </div>
+
+      <div class="card card-body" style="background:#FFFBEB;border-color:#FDE68A;margin-bottom:20px">
+        <div style="font-size:13px;color:#92400E;line-height:1.7">
+          <strong>How it works:</strong> After booking, our team will assign a certified inspector and confirm the date within 24 hours via SMS. The inspection fee is paid directly to the inspector on the day. You'll receive a detailed written report within 24 hours of inspection.
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-block btn-lg" id="bookBtn" onclick="bookInspection()">
+        Book Inspection →
+      </button>
+    </div>
+
+    <div class="card confirm-screen" id="confirmScreen">
+      <div style="font-size:64px;margin-bottom:16px">✅</div>
+      <h2 style="font-family:var(--f-display);font-size:26px;font-weight:800;margin-bottom:8px">Inspection Booked!</h2>
+      <p style="color:var(--muted);font-size:15px;max-width:400px;margin:0 auto 28px">Our team will contact you within 24 hours to confirm the inspector and exact timing. You'll receive a notification here and an SMS.</p>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+        <a href="/buyer-dashboard.html" class="btn btn-primary btn-lg">View in Dashboard →</a>
+        <a id="backToListing" href="#" class="btn btn-ghost btn-lg">Back to Listing</a>
+      </div>
+    </div>
+
+  </div>
+</div>
+<footer class="footer" id="main-footer"></footer>
+<script src="/shared.js"></script>
+<script>
+  const params = new URLSearchParams(location.search);
+  const listingId = params.get('listing_id');
+  let listing = null;
+  let selectedType = 'standard';
+  let selectedFee  = 1200;
+  let selectedTime = 'Morning (9am–12pm)';
+
+  async function init() {
+    // Set min date to tomorrow
+    const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate()+1);
+    document.getElementById('prefDate').min = tomorrow.toISOString().split('T')[0];
+    document.getElementById('prefDate').value = tomorrow.toISOString().split('T')[0];
+    updateSummary();
+
+    if (!listingId) { toast('No listing specified','error'); return; }
+    try {
+      const data = await apiFetch(`/api/listings/${listingId}`);
+      listing = data.listing;
+      document.getElementById('listingBanner').innerHTML = `
+        <div class="listing-banner-emoji">${listing.emoji||'📦'}</div>
+        <div>
+          <div class="listing-banner-title">${listing.title}</div>
+          <div class="listing-banner-meta">📍 ${listing.city} · ${listing.category} · ${gradeBadge(listing.condition_grade)}</div>
+        </div>`;
+      document.getElementById('sumCity').textContent = listing.city;
+      document.getElementById('backToListing').href = `/listing.html?id=${listingId}`;
+    } catch(e) { toast('Could not load listing','error'); }
+
+    if (!Auth.isLoggedIn()) {
+      setTimeout(() => { toast('Please log in to book an inspection','error'); openAuthModal('signup'); }, 600);
+    }
+  }
+
+  function selectType(el, type, fee) {
+    document.querySelectorAll('.insp-type-card').forEach(c=>c.classList.remove('selected'));
+    el.classList.add('selected');
+    selectedType = type; selectedFee = fee;
+    updateSummary();
+  }
+
+  function selectTime(el, time) {
+    document.querySelectorAll('.time-slot').forEach(s=>s.classList.remove('selected'));
+    el.classList.add('selected');
+    selectedTime = time;
+    document.getElementById('sumTime').textContent = time;
+  }
+
+  function updateSummary() {
+    const names = { basic:'Basic Check', standard:'Standard', premium:'Premium' };
+    document.getElementById('sumType').textContent = names[selectedType]||'Standard';
+    document.getElementById('sumFee').textContent  = '₹'+selectedFee.toLocaleString('en-IN');
+    const d = document.getElementById('prefDate').value;
+    document.getElementById('sumDate').textContent = d ? new Date(d).toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'}) : 'Select date';
+  }
+
+  document.getElementById('prefDate')?.addEventListener('change', updateSummary);
+
+  async function bookInspection() {
+    if (!Auth.isLoggedIn()) { openAuthModal('signup'); return; }
+    const date = document.getElementById('prefDate').value;
+    const notes = document.getElementById('inspNotes').value;
+    if (!date) { toast('Please select a preferred date','error'); return; }
+    if (!listingId) { toast('No listing selected','error'); return; }
+
+    const btn = document.getElementById('bookBtn');
+    btn.disabled=true; btn.textContent='Booking...';
+
+    try {
+      await apiFetch('/api/inspections', { method:'POST', body:{
+        listing_id: listingId, preferred_date: date,
+        preferred_time: selectedTime, notes, inspector_type: selectedType,
+      }});
+      document.getElementById('bookingForm').style.display='none';
+      document.getElementById('confirmScreen').classList.add('show');
+    } catch(e) {
+      toast(e.message,'error');
+      btn.disabled=false; btn.textContent='Book Inspection →';
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

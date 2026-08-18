@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>REVVUP — India's Marketplace for Used Business Equipment</title>
+  <meta name="description" content="Buy and sell used restaurant, gym, manufacturing, IT and office equipment across India. GST-verified sellers, condition grading, third-party inspections and escrow-protected payments."/>
+  <meta property="og:title" content="REVVUP — India's Marketplace for Used Business Equipment"/>
+  <meta property="og:description" content="Buy and sell used restaurant, gym, manufacturing, IT and office equipment across India. GST-verified sellers, condition grading, third-party inspections and escrow-protected payments."/>
+  <meta property="og:type" content="website"/>
+  <meta property="og:site_name" content="REVVUP"/>
+  <meta name="twitter:card" content="summary_large_image"/>
+  <meta name="theme-color" content="#0E1420"/>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+  <link rel="stylesheet" href="/shared.css"/>
+  <style>
+    /* ── HERO ─────────────────────────────────────────── */
+    .hero {
+      background: var(--ink);
+      padding: 92px 5% 76px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content:''; position:absolute; inset:0;
+      background-image: linear-gradient(rgba(91,140,255,.05) 1px, transparent 1px),
+                        linear-gradient(90deg,rgba(91,140,255,.05) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(ellipse at 30% 40%, black 30%, transparent 75%);
+      -webkit-mask-image: radial-gradient(ellipse at 30% 40%, black 30%, transparent 75%);
+    }
+    .hero::after {
+      content:''; position:absolute;
+      width:560px; height:560px; border-radius:50%;
+      background: radial-gradient(circle, rgba(37,99,235,.15), transparent 68%);
+      top:-160px; right:-120px; pointer-events:none;
+    }
+    .hero-inner {
+      max-width:1200px; margin:0 auto; position:relative; z-index:2;
+      display:grid; grid-template-columns:1.05fr 1fr; gap:56px; align-items:center;
+    }
+    .hero-eyebrow {
+      display:inline-flex; align-items:center; gap:8px;
+      border:1px solid rgba(91,140,255,.45);
+      border-radius:4px; padding:6px 12px;
+      font-size:11px; font-weight:500; color:var(--accent-bright);
+      text-transform:uppercase; letter-spacing:.14em; margin-bottom:22px;
+      font-family:var(--f-mono);
+    }
+    .hero-title {
+      font-family:var(--f-display); font-size:clamp(40px,5vw,64px);
+      font-weight:800; letter-spacing:-0.03em; line-height:1.04;
+      color:#FFFFFF; margin-bottom:18px;
+    }
+    .hero-title em { font-style:normal; color:var(--accent-bright); }
+    .hero-sub {
+      font-size:16.5px; color:rgba(255,255,255,.62);
+      line-height:1.7; margin-bottom:32px; max-width:480px;
+    }
+    .hero-search {
+      background:rgba(255,255,255,.06);
+      border:1.5px solid rgba(255,255,255,.14);
+      border-radius:14px;
+      padding:6px 6px 6px 18px;
+      display:flex; align-items:center; gap:8px;
+      margin-bottom:20px; transition:border-color .2s, box-shadow .2s;
+    }
+    .hero-search:focus-within { border-color:var(--accent-bright); box-shadow:0 0 0 4px rgba(91,140,255,.14); }
+    .hero-search input {
+      flex:1; background:none; border:none; outline:none;
+      color:white; font-size:15px; font-family:var(--f-body);
+    }
+    .hero-search input::placeholder { color:rgba(255,255,255,.38); }
+    .hero-search select {
+      background:rgba(255,255,255,.07); border:none;
+      border-left:1px solid rgba(255,255,255,.12);
+      color:rgba(255,255,255,.7); padding:8px 12px;
+      font-size:14px; font-family:var(--f-body); outline:none; cursor:pointer;
+    }
+    .hero-search select option { background:var(--ink-2); }
+    .hero-search-btn {
+      background:var(--accent); color:#FFFFFF; border:none; border-radius:10px;
+      padding:11px 22px; font-size:14px; font-weight:700;
+      font-family:var(--f-body); cursor:pointer; white-space:nowrap;
+      transition:all .15s;
+    }
+    .hero-search-btn:hover { background:var(--accent-2); transform:translateY(-1px); }
+    .hero-tags { display:flex; gap:8px; flex-wrap:wrap; }
+    .hero-tag {
+      padding:6px 13px; border:1px solid rgba(255,255,255,.15);
+      border-radius:100px; color:rgba(255,255,255,.6);
+      font-size:13px; cursor:pointer; transition:all .15s;
+    }
+    .hero-tag:hover { border-color:var(--accent-bright); color:var(--accent-bright); }
+
+    /* Preview cards */
+    .preview-stack { display:flex; flex-direction:column; gap:10px; }
+    .preview-card {
+      background:rgba(255,255,255,.055);
+      border:1px solid rgba(255,255,255,.1);
+      border-radius:14px; padding:14px 16px;
+      display:flex; align-items:center; gap:12px;
+      backdrop-filter:blur(8px); transition:all .25s;
+      animation: slideIn .5s ease backwards;
+    }
+    .preview-card:nth-child(1){animation-delay:.15s}
+    .preview-card:nth-child(2){animation-delay:.28s}
+    .preview-card:nth-child(3){animation-delay:.41s}
+    .preview-card:nth-child(4){animation-delay:.54s}
+    .preview-card:hover { background:rgba(255,255,255,.1); transform:translateX(-3px); border-color:rgba(91,140,255,.45); }
+    @keyframes slideIn { from{opacity:0;transform:translateX(24px)} to{opacity:1;transform:translateX(0)} }
+    .preview-icon { width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;background:rgba(91,140,255,.14); }
+    .preview-info { flex:1; }
+    .preview-title { font-size:13px;font-weight:600;color:rgba(255,255,255,.92);margin-bottom:2px; }
+    .preview-meta { font-size:11px;color:rgba(255,255,255,.48);font-family:var(--f-mono); }
+    .preview-price { font-family:var(--f-mono);font-size:15px;font-weight:600;color:var(--accent-bright); }
+
+    .hero-stats-row {
+      display:flex; gap:0;
+      background:rgba(255,255,255,.045);
+      border:1px solid rgba(255,255,255,.09);
+      border-radius:12px; margin-top:14px; overflow:hidden;
+    }
+    .hero-stat { flex:1; padding:15px 12px; text-align:center; }
+    .hero-stat + .hero-stat { border-left:1px solid rgba(255,255,255,.08); }
+    .hero-stat-num { font-family:var(--f-mono);font-size:19px;font-weight:600;color:white; }
+    .hero-stat-num em { color:var(--accent-bright); font-style:normal; }
+    .hero-stat-label { font-size:10.5px; color:rgba(255,255,255,.45); margin-top:2px; text-transform:uppercase; letter-spacing:.08em; font-family:var(--f-mono); }
+
+    /* ── TRUST BAR ─────────────────────────────────────── */
+    .trust-bar { background:var(--accent); overflow:hidden; padding:11px 0; }
+    .trust-scroll { display:flex; gap:48px; animation:marquee 28s linear infinite; white-space:nowrap; }
+    .trust-item { display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#FFFFFF;flex-shrink:0; }
+    @keyframes marquee { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+
+    /* ── CATEGORIES ────────────────────────────────────── */
+    .cat-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; margin-top:40px; }
+    .cat-card {
+      background:white; border:1.5px solid var(--border);
+      border-radius:14px; padding:24px 16px; text-align:center;
+      cursor:pointer; transition:all .2s; position:relative; overflow:hidden;
+    }
+    .cat-card:hover { border-color:var(--primary); transform:translateY(-3px); box-shadow:0 8px 24px rgba(29,78,216,.12); }
+    .cat-card:hover .cat-name { color:var(--primary); }
+    .cat-icon { font-size:34px; margin-bottom:10px; display:block; transition:transform .2s; }
+    .cat-card:hover .cat-icon { transform:scale(1.1); }
+    .cat-name { font-family:var(--f-display);font-size:14px;font-weight:700;color:var(--text);margin-bottom:3px; }
+    .cat-count { font-size:12px;color:var(--muted); }
+
+    /* ── HOW IT WORKS ──────────────────────────────────── */
+    .hiw-section { background:white; }
+    .hiw-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:2px; margin-top:48px; background:var(--border); border-radius:16px; overflow:hidden; }
+    .step {
+      background:white; padding:32px 24px;
+      position:relative;
+    }
+    .step-num-big {
+      font-family:var(--f-display); font-size:64px; font-weight:800;
+      color:var(--primary-light); position:absolute; top:-8px; right:16px;
+      line-height:1; pointer-events:none;
+    }
+    .step-icon-wrap { width:48px;height:48px;border-radius:12px;background:var(--primary-light);display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:16px; }
+    .step-title { font-family:var(--f-display);font-size:17px;font-weight:700;color:var(--text);margin-bottom:8px; }
+    .step-desc { font-size:14px;color:var(--muted);line-height:1.65; }
+    .hiw-tabs { display:flex;gap:0;background:var(--bg);border-radius:10px;padding:4px;width:fit-content;margin:36px 0 0; }
+    .hiw-tab { padding:8px 24px;border-radius:7px;border:none;background:transparent;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer;font-family:var(--f-body);transition:all .15s; }
+    .hiw-tab.active { background:white;color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.08); }
+
+    /* ── LISTINGS ──────────────────────────────────────── */
+    .listings-section { background:var(--bg); }
+    .listings-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:18px; }
+    .filter-row { display:flex;gap:8px;flex-wrap:wrap;align-items:center; }
+    .filter-chip { padding:6px 14px;border:1.5px solid var(--border);border-radius:100px;font-size:13px;font-weight:500;cursor:pointer;background:white;color:var(--text);font-family:var(--f-body);transition:all .15s; }
+    .filter-chip.active,.filter-chip:hover { background:var(--primary);border-color:var(--primary);color:white; }
+
+    /* ── WHY ───────────────────────────────────────────── */
+    .why-grid { display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center; }
+    .feature-list { display:flex;flex-direction:column;gap:20px; }
+    .feature-item { display:flex;gap:16px;padding:20px;border-radius:12px;border:1.5px solid transparent;transition:all .2s; }
+    .feature-item:hover { background:white;border-color:var(--border); }
+    .feature-icon { width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0; }
+    .feature-text h3 { font-size:16px;font-weight:700;color:var(--text);margin-bottom:4px; }
+    .feature-text p { font-size:14px;color:var(--muted);line-height:1.6; }
+    .trust-panel { background:var(--text);border-radius:20px;padding:36px; }
+    .trust-row { display:flex;align-items:center;gap:12px;padding:14px 16px;background:rgba(255,255,255,.06);border-radius:10px;border:1px solid rgba(255,255,255,.08);margin-bottom:10px; }
+    .trust-row-icon { width:36px;height:36px;border-radius:8px;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0; }
+    .trust-row-label { font-size:14px;color:rgba(255,255,255,.85);font-weight:500;flex:1; }
+    .trust-check { color:#34D399;font-size:16px;font-weight:700; }
+
+    /* ── PRICING ───────────────────────────────────────── */
+    .pricing-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:48px; }
+    .pricing-card { background:white;border:1.5px solid var(--border);border-radius:16px;padding:28px;position:relative;transition:all .2s; }
+    .pricing-card:hover { box-shadow:var(--shadow-lg);transform:translateY(-3px); }
+    .pricing-card.featured { background:var(--text);border-color:var(--text); }
+    .pricing-card.featured * { color:white !important; }
+    .pricing-card.featured .btn-primary { background:white;color:var(--text) !important; }
+    .pricing-card.featured .btn-primary:hover { background:#F1F5F9; }
+    .popular-pill { position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--primary);color:white !important;padding:4px 14px;border-radius:100px;font-size:12px;font-weight:700;white-space:nowrap; }
+    .pricing-name { font-family:var(--f-display);font-size:18px;font-weight:700;margin-bottom:6px; }
+    .pricing-price { font-family:var(--f-display);font-size:36px;font-weight:800;margin:12px 0 4px; }
+    .pricing-price sup { font-size:18px;font-weight:600; }
+    .pricing-period { font-size:13px;color:var(--muted);margin-bottom:20px; }
+    .pricing-feats { list-style:none;display:flex;flex-direction:column;gap:10px;margin-bottom:24px; }
+    .pricing-feats li { display:flex;align-items:center;gap:8px;font-size:14px; }
+    .pricing-feats li::before { content:'✓';width:18px;height:18px;border-radius:50%;background:#ECFDF5;color:#059669;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0; }
+
+    /* ── TESTIMONIALS ──────────────────────────────────── */
+    .testi-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:44px; }
+    .testi-card { background:white;border:1.5px solid var(--border);border-radius:16px;padding:28px;transition:all .2s; }
+    .testi-card:hover { border-color:var(--primary);box-shadow:0 4px 20px rgba(29,78,216,.1); }
+    .testi-card.dark { background:var(--text);border-color:var(--text); }
+    .testi-stars { color:#F59E0B;font-size:13px;margin-bottom:12px; }
+    .testi-text { font-size:14px;line-height:1.75;color:var(--muted);margin-bottom:20px; }
+    .testi-card.dark .testi-text { color:rgba(255,255,255,.65); }
+    .testi-author { display:flex;align-items:center;gap:10px; }
+    .testi-ava { width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0; }
+    .testi-name { font-family:var(--f-display);font-size:14px;font-weight:700; }
+    .testi-card.dark .testi-name { color:white; }
+    .testi-role { font-size:12px;color:var(--muted); }
+
+    /* ── CTA ───────────────────────────────────────────── */
+    .cta-section { background:var(--primary);padding:72px 5%; }
+    .cta-inner { max-width:800px;margin:0 auto;text-align:center; }
+    .cta-title { font-family:var(--f-display);font-size:clamp(28px,3.5vw,44px);font-weight:800;color:white;letter-spacing:-1px;margin-bottom:14px; }
+    .cta-sub { font-size:16px;color:rgba(255,255,255,.75);margin-bottom:32px; }
+    .cta-btns { display:flex;gap:12px;justify-content:center;flex-wrap:wrap; }
+    .btn-white { background:white;color:var(--primary);border:none;border-radius:10px;padding:12px 28px;font-size:15px;font-weight:700;cursor:pointer;font-family:var(--f-body);transition:all .15s;text-decoration:none;display:inline-flex;align-items:center;gap:8px; }
+    .btn-white:hover { background:#EFF6FF;transform:translateY(-1px); }
+    .btn-outline-white { background:transparent;color:white;border:2px solid rgba(255,255,255,.5);border-radius:10px;padding:12px 28px;font-size:15px;font-weight:700;cursor:pointer;font-family:var(--f-body);transition:all .15s;text-decoration:none;display:inline-flex;align-items:center; }
+    .btn-outline-white:hover { border-color:white;background:rgba(255,255,255,.1); }
+
+    @media(max-width:960px){
+      .hero-inner{grid-template-columns:1fr}
+      .hero-visual{display:none}
+      .hiw-grid{grid-template-columns:1fr 1fr}
+      .why-grid{grid-template-columns:1fr}
+      .pricing-grid{grid-template-columns:1fr}
+      .testi-grid{grid-template-columns:1fr}
+    }
+    @media(max-width:640px){
+      .hiw-grid{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+<nav class="navbar" id="main-nav"></nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-inner">
+    <div>
+      <div class="hero-eyebrow">🇮🇳 India's Business Equipment Marketplace</div>
+      <h1 class="hero-title">Wind Down.<br/><em>Cash Out.</em><br/>Start Fresh.</h1>
+      <p class="hero-sub">The trusted platform where businesses liquidate equipment at fair prices — and entrepreneurs build at a fraction of new cost.</p>
+      <div class="hero-search">
+        <span style="color:rgba(255,255,255,.4)">🔍</span>
+        <input type="text" id="heroSearch" placeholder="Search restaurant oven, CNC machine, gym equipment..."/>
+        <select id="heroCity">
+          <option>All Cities</option>
+          <option>Mumbai</option><option>Delhi</option><option>Bangalore</option>
+          <option>Hyderabad</option><option>Pune</option><option>Chennai</option>
+        </select>
+        <button class="hero-search-btn" onclick="doHeroSearch()">Search</button>
+      </div>
+      <div class="hero-tags">
+        <span class="hero-tag" onclick="quickSearch('Restaurant')">🍽️ Restaurant</span>
+        <span class="hero-tag" onclick="quickSearch('Food Truck')">🚚 Food Truck</span>
+        <span class="hero-tag" onclick="quickSearch('Gym')">💪 Gym</span>
+        <span class="hero-tag" onclick="quickSearch('Manufacturing')">🏭 Machinery</span>
+        <span class="hero-tag" onclick="quickSearch('IT')">💻 IT / Tech</span>
+        <span class="hero-tag" onclick="quickSearch('Office')">🪑 Office</span>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="preview-stack" id="previewStack">
+        <div class="preview-card"><div class="preview-icon" style="background:rgba(239,68,68,.15)">🍽️</div><div class="preview-info"><div class="preview-title">Commercial Pizza Oven — Moretti</div><div class="preview-meta">📍 Mumbai · Grade A · 2 yrs</div></div><div class="preview-price">₹1.4L</div></div>
+        <div class="preview-card"><div class="preview-icon" style="background:rgba(59,130,246,.15)">💪</div><div class="preview-info"><div class="preview-title">Technogym Treadmills (8 units)</div><div class="preview-meta">📍 Bangalore · Grade B · 3 yrs</div></div><div class="preview-price">₹3.2L</div></div>
+        <div class="preview-card"><div class="preview-icon" style="background:rgba(16,185,129,.15)">🏭</div><div class="preview-info"><div class="preview-title">CNC Lathe Machine — Ace Micromatic</div><div class="preview-meta">📍 Pune · Grade A · 4 yrs</div></div><div class="preview-price">₹8.5L</div></div>
+        <div class="preview-card"><div class="preview-icon" style="background:rgba(139,92,246,.15)">💻</div><div class="preview-info"><div class="preview-title">Dell Server Rack + 12 Workstations</div><div class="preview-meta">📍 Hyderabad · Grade B · 2 yrs</div></div><div class="preview-price">₹2.1L</div></div>
+      </div>
+      <div class="hero-stats-row">
+        <div class="hero-stat"><div class="hero-stat-num">2,<em>400</em>+</div><div class="hero-stat-label">Live Listings</div></div>
+        <div class="hero-stat"><div class="hero-stat-num"><em>₹12</em>Cr+</div><div class="hero-stat-label">Equipment Sold</div></div>
+        <div class="hero-stat"><div class="hero-stat-num">8<em>+</em></div><div class="hero-stat-label">Cities</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TRUST BAR -->
+<div class="trust-bar">
+  <div class="trust-scroll">
+    <span class="trust-item">✓ GST Verified Sellers</span>
+    <span class="trust-item">🔒 Escrow-Protected Payments</span>
+    <span class="trust-item">🔍 Condition Graded A/B/C</span>
+    <span class="trust-item">🚚 Logistics Assistance</span>
+    <span class="trust-item">⭐ Buyer & Seller Ratings</span>
+    <span class="trust-item">📋 Third-Party Inspections</span>
+    <span class="trust-item">💳 UPI & Bank Transfer</span>
+    <span class="trust-item">✓ GST Verified Sellers</span>
+    <span class="trust-item">🔒 Escrow-Protected Payments</span>
+    <span class="trust-item">🔍 Condition Graded A/B/C</span>
+    <span class="trust-item">🚚 Logistics Assistance</span>
+    <span class="trust-item">⭐ Buyer & Seller Ratings</span>
+    <span class="trust-item">📋 Third-Party Inspections</span>
+    <span class="trust-item">💳 UPI & Bank Transfer</span>
+  </div>
+</div>
+
+<!-- CATEGORIES -->
+<section class="section" id="categories" style="background:var(--bg)">
+  <div class="container">
+    <div class="reveal"><div class="section-tag">Browse by Type</div>
+    <h2 class="section-title">Every type of <span>business asset</span></h2>
+    <p class="section-sub">From industrial machinery to espresso machines — if a business bought it, you'll find it here.</p></div>
+    <div class="cat-grid">
+      <div class="cat-card reveal reveal-d1" onclick="filterCategory('Manufacturing')"><span class="cat-icon">🏭</span><div class="cat-name">Manufacturing</div><div class="cat-count" data-cat="Manufacturing">—</div></div>
+      <div class="cat-card reveal reveal-d2" onclick="filterCategory('Restaurant')"><span class="cat-icon">🍽️</span><div class="cat-name">Restaurant</div><div class="cat-count" data-cat="Restaurant">—</div></div>
+      <div class="cat-card reveal reveal-d3" onclick="filterCategory('Food Truck')"><span class="cat-icon">🚚</span><div class="cat-name">Food Trucks & Vans</div><div class="cat-count" data-cat="Food Truck">—</div></div>
+      <div class="cat-card reveal" onclick="filterCategory('Gym')"><span class="cat-icon">💪</span><div class="cat-name">Gym & Fitness</div><div class="cat-count" data-cat="Gym">—</div></div>
+      <div class="cat-card reveal" onclick="filterCategory('IT')"><span class="cat-icon">💻</span><div class="cat-name">IT & Tech</div><div class="cat-count" data-cat="IT">—</div></div>
+      <div class="cat-card reveal reveal-d1" onclick="filterCategory('Office')"><span class="cat-icon">🪑</span><div class="cat-name">Office & Furniture</div><div class="cat-count" data-cat="Office">—</div></div>
+      <div class="cat-card reveal reveal-d2" onclick="filterCategory('Salon')"><span class="cat-icon">💈</span><div class="cat-name">Salon & Beauty</div><div class="cat-count" data-cat="Salon">—</div></div>
+      <div class="cat-card reveal reveal-d3" onclick="filterCategory('Medical')"><span class="cat-icon">🏥</span><div class="cat-name">Medical & Clinic</div><div class="cat-count" data-cat="Medical">—</div></div>
+      <div class="cat-card reveal" onclick="filterCategory('Retail')"><span class="cat-icon">🛒</span><div class="cat-name">Retail & Display</div><div class="cat-count" data-cat="Retail">—</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="section hiw-section" id="how-it-works">
+  <div class="container">
+    <div class="reveal"><div class="section-tag">How It Works</div>
+    <h2 class="section-title">Simple for sellers.<br/><span>Great for buyers.</span></h2></div>
+    <div class="hiw-tabs">
+      <button class="hiw-tab active" onclick="switchHiw('seller',this)">I'm Selling</button>
+      <button class="hiw-tab" onclick="switchHiw('buyer',this)">I'm Buying</button>
+    </div>
+    <div class="hiw-grid reveal" id="hiw-seller">
+      <div class="step"><div class="step-num-big">1</div><div class="step-icon-wrap">📋</div><div class="step-title">List in 10 Minutes</div><p class="step-desc">Upload photos, fill in details, set price. AI auto-generates your description.</p></div>
+      <div class="step"><div class="step-num-big">2</div><div class="step-icon-wrap">✅</div><div class="step-title">Get Verified</div><p class="step-desc">Quick GST verification. Verified sellers get 3x more inquiries and a trust badge.</p></div>
+      <div class="step"><div class="step-num-big">3</div><div class="step-icon-wrap">💬</div><div class="step-title">Manage Inquiries</div><p class="step-desc">All buyer messages in one inbox. Negotiate and accept offers with one tap.</p></div>
+      <div class="step"><div class="step-num-big">4</div><div class="step-icon-wrap">💰</div><div class="step-title">Get Paid</div><p class="step-desc">Secure escrow — funds released when buyer confirms receipt. UPI, NEFT, RTGS.</p></div>
+    </div>
+    <div class="hiw-grid reveal" id="hiw-buyer" style="display:none">
+      <div class="step"><div class="step-num-big">1</div><div class="step-icon-wrap">🔍</div><div class="step-title">Search & Filter</div><p class="step-desc">Browse by category, city, price, condition. Save searches and get alerts.</p></div>
+      <div class="step"><div class="step-num-big">2</div><div class="step-icon-wrap">🔎</div><div class="step-title">Inspect & Verify</div><p class="step-desc">View condition grades A/B/C, seller history. Book third-party inspection from ₹500.</p></div>
+      <div class="step"><div class="step-num-big">3</div><div class="step-icon-wrap">🤝</div><div class="step-title">Make an Offer</div><p class="step-desc">Message sellers directly, negotiate, and make a formal offer — all tracked in-app.</p></div>
+      <div class="step"><div class="step-num-big">4</div><div class="step-icon-wrap">🚚</div><div class="step-title">Receive & Start</div><p class="step-desc">Arrange pickup or request transport. Payment releases only after you confirm.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- LISTINGS -->
+<section class="section listings-section" id="listings">
+  <div class="container">
+    <div class="flex justify-between items-center mb-6 reveal" style="flex-wrap:wrap;gap:16px">
+      <div><div class="section-tag">Latest Listings</div><h2 class="section-title" style="margin-bottom:0">Available <span>equipment</span></h2></div>
+      <div class="filter-row" id="filterRow">
+        <span class="filter-chip active" onclick="applyFilter('',this)">All</span>
+        <span class="filter-chip" onclick="applyFilter('Restaurant',this)">Restaurant</span>
+        <span class="filter-chip" onclick="applyFilter('Gym',this)">Gym</span>
+        <span class="filter-chip" onclick="applyFilter('IT',this)">IT / Tech</span>
+        <span class="filter-chip" onclick="applyFilter('Manufacturing',this)">Machinery</span>
+        <span class="filter-chip" onclick="applyFilter('Office',this)">Office</span>
+      </div>
+    </div>
+    <div id="listingsGrid" class="listings-grid">
+      <div style="grid-column:1/-1;text-align:center;padding:40px"><div class="spinner"></div></div>
+    </div>
+    <div style="text-align:center;margin-top:36px" class="reveal">
+      <button class="btn btn-ghost btn-lg" onclick="loadMore()">Load More Listings →</button>
+    </div>
+  </div>
+</section>
+
+<!-- WHY REVVUP -->
+<section class="section" style="background:white" id="why">
+  <div class="container">
+    <div class="why-grid">
+      <div>
+        <div class="reveal"><div class="section-tag">Why REVVUP</div>
+        <h2 class="section-title">Built for <span>real business</span> needs.</h2>
+        <p class="section-sub" style="margin-bottom:36px">Unlike generic classifieds, REVVUP is designed for business equipment — with trust, tools, and features that matter.</p></div>
+        <div class="feature-list">
+          <div class="feature-item reveal"><div class="feature-icon" style="background:#ECFDF5">✅</div><div class="feature-text"><h3>Verified Business Sellers</h3><p>Every seller goes through GST and business registration verification. Legitimate businesses only.</p></div></div>
+          <div class="feature-item reveal reveal-d1"><div class="feature-icon" style="background:#EFF6FF">🔍</div><div class="feature-text"><h3>Condition Graded Listings</h3><p>Every listing graded A, B, or C. Know exactly what you're buying before you enquire.</p></div></div>
+          <div class="feature-item reveal reveal-d2"><div class="feature-icon" style="background:#FFFBEB">🔒</div><div class="feature-text"><h3>Escrow Payment Protection</h3><p>Your payment is held until you confirm receipt. Zero risk for both buyer and seller.</p></div></div>
+          <div class="feature-item reveal reveal-d3"><div class="feature-icon" style="background:#F5F3FF">📋</div><div class="feature-text"><h3>Third-Party Inspections</h3><p>Book a certified inspector to verify condition on-site before committing. From ₹500.</p></div></div>
+        </div>
+      </div>
+      <div class="reveal">
+        <div class="trust-panel">
+          <div style="font-family:var(--f-display);font-size:18px;font-weight:700;color:white;margin-bottom:24px">🛡️ REVVUP Trust Shield</div>
+          <div class="trust-row"><div class="trust-row-icon">🏢</div><span class="trust-row-label">Business identity verified (GST)</span><span class="trust-check">✓</span></div>
+          <div class="trust-row"><div class="trust-row-icon">📸</div><span class="trust-row-label">Photos verified by platform team</span><span class="trust-check">✓</span></div>
+          <div class="trust-row"><div class="trust-row-icon">⭐</div><span class="trust-row-label">Seller ratings & transaction history</span><span class="trust-check">✓</span></div>
+          <div class="trust-row"><div class="trust-row-icon">🔒</div><span class="trust-row-label">Escrow-protected payment flow</span><span class="trust-check">✓</span></div>
+          <div class="trust-row"><div class="trust-row-icon">📋</div><span class="trust-row-label">Third-party inspection available</span><span class="trust-check">✓</span></div>
+          <div class="trust-row" style="margin-bottom:0"><div class="trust-row-icon">💬</div><span class="trust-row-label">All communication on-platform</span><span class="trust-check">✓</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section class="section" style="background:var(--bg)" id="pricing">
+  <div class="container">
+    <div class="reveal text-center" style="margin-bottom:0">
+      <div class="section-tag" style="justify-content:center">Pricing</div>
+      <h2 class="section-title">Simple, fair <span>pricing</span>.</h2>
+      <p class="section-sub" style="margin:0 auto">No hidden fees. Free to list. We only earn when you do.</p>
+    </div>
+    <div class="pricing-grid">
+      <div class="pricing-card reveal">
+        <div style="font-size:28px;margin-bottom:12px">📋</div>
+        <div class="pricing-name">Free Listing</div>
+        <div style="font-size:13px;color:var(--muted);margin-bottom:16px">Get started at zero cost</div>
+        <div class="pricing-price">₹<span>0</span></div>
+        <div class="pricing-period">per listing forever</div>
+        <ul class="pricing-feats">
+          <li>Up to 10 photos</li><li>Appear in search results</li>
+          <li>Direct buyer messaging</li><li>30-day listing duration</li>
+        </ul>
+        <button class="btn btn-ghost btn-block" onclick="openAuthModal('signup')">Get Started Free</button>
+      </div>
+      <div class="pricing-card featured reveal reveal-d1">
+        <div class="popular-pill">Most Popular</div>
+        <div style="font-size:28px;margin-bottom:12px">🚀</div>
+        <div class="pricing-name">Boost Listing</div>
+        <div style="font-size:13px;color:rgba(255,255,255,.6);margin-bottom:16px">5x more visibility</div>
+        <div class="pricing-price">₹<span>999</span></div>
+        <div class="pricing-period">per listing / 30 days</div>
+        <ul class="pricing-feats">
+          <li>Everything in Free</li><li>Top of search results</li>
+          <li>Featured on homepage</li><li>Verified badge</li>
+        </ul>
+        <button class="btn btn-primary btn-block" onclick="openAuthModal('signup')">Boost My Listing</button>
+      </div>
+      <div class="pricing-card reveal reveal-d2">
+        <div style="font-size:28px;margin-bottom:12px">🏢</div>
+        <div class="pricing-name">Business Pack</div>
+        <div style="font-size:13px;color:var(--muted);margin-bottom:16px">For bulk liquidation</div>
+        <div class="pricing-price">₹<span>4,999</span></div>
+        <div class="pricing-period">one-time / unlimited items</div>
+        <ul class="pricing-feats">
+          <li>Unlimited listings (60 days)</li><li>Assisted listing creation</li>
+          <li>Dedicated account manager</li><li>Bulk buyer introductions</li>
+        </ul>
+        <button class="btn btn-ghost btn-block" onclick="openAuthModal('signup')">Contact Sales</button>
+      </div>
+    </div>
+    <p class="text-center text-sm text-muted reveal" style="margin-top:20px">
+      Platform charges 6% transaction fee on successful sales. <strong style="color:var(--text)">Zero commission during launch.</strong>
+    </p>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section class="section" style="background:white">
+  <div class="container">
+    <div class="reveal text-center">
+      <div class="section-tag" style="justify-content:center">Testimonials</div>
+      <h2 class="section-title">Trusted by real <span>businesses</span></h2>
+    </div>
+    <div class="testi-grid">
+      <div class="testi-card dark reveal">
+        <div class="testi-stars">★★★★★</div>
+        <p class="testi-text">I had 40 pieces of restaurant equipment sitting in a shuttered outlet. REVVUP helped me sell everything in 3 weeks. Got ₹8 lakh — 3x what a scrap dealer offered.</p>
+        <div class="testi-author"><div class="testi-ava" style="background:rgba(245,158,11,.2)">👨‍🍳</div><div><div class="testi-name" style="color:white">Raj Mehta</div><div class="testi-role">Former F&B owner, Mumbai</div></div></div>
+      </div>
+      <div class="testi-card reveal reveal-d1">
+        <div class="testi-stars">★★★★★</div>
+        <p class="testi-text">Launching my cloud kitchen on a shoestring. Found a commercial oven in Grade A condition for less than 30% of new price. Couldn't have started without REVVUP.</p>
+        <div class="testi-author"><div class="testi-ava" style="background:#ECFDF5">👩‍💼</div><div><div class="testi-name">Priya Nair</div><div class="testi-role">Cloud kitchen founder, Bangalore</div></div></div>
+      </div>
+      <div class="testi-card reveal reveal-d2">
+        <div class="testi-stars">★★★★☆</div>
+        <p class="testi-text">Our startup needed to offload 8 old server racks. Listed Monday, had serious buyers by Wednesday. Simple, professional, trustworthy. Will use again.</p>
+        <div class="testi-author"><div class="testi-ava" style="background:#EFF6FF">👨‍💻</div><div><div class="testi-name">Arjun Sharma</div><div class="testi-role">CTO, SaaS startup, Hyderabad</div></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<div class="cta-section">
+  <div class="cta-inner">
+    <h2 class="cta-title">Ready to list your equipment<br/>or find a great deal?</h2>
+    <p class="cta-sub">Join thousands of Indian businesses — whether you're winding down or just getting started.</p>
+    <div class="cta-btns">
+      <button class="btn-white" onclick="openAuthModal('signup')">🏢 Sell My Equipment</button>
+      <a class="btn-outline-white" href="#listings">🛒 Browse & Buy</a>
+    </div>
+  </div>
+</div>
+
+<footer class="footer" id="main-footer"></footer>
+<script src="/shared.js"></script>
+<script>
+  let currentPage = 1;
+  let currentCategory = '';
+
+  async function loadListings(category = '', page = 1, append = false) {
+    if (!append) document.getElementById('listingsGrid').innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px"><div class="spinner"></div></div>';
+    try {
+      const q = new URLSearchParams({ limit: 8, page });
+      if (category) q.set('category', category);
+      const data = await apiFetch('/api/listings?' + q);
+      const grid = document.getElementById('listingsGrid');
+      if (!append) grid.innerHTML = '';
+      if (!data.listings.length && !append) {
+        grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="icon">📦</div><h3>No listings found</h3><p>Try a different category or city</p></div>';
+        return;
+      }
+      data.listings.forEach(l => {
+        const div = document.createElement('div');
+        div.innerHTML = listingCardHTML(l);
+        grid.appendChild(div.firstElementChild);
+      });
+    } catch(e) { console.error(e); }
+  }
+
+  function applyFilter(cat, btn) {
+    document.querySelectorAll('.filter-chip').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentCategory = cat;
+    currentPage = 1;
+    loadListings(cat, 1);
+  }
+
+  function loadMore() {
+    currentPage++;
+    loadListings(currentCategory, currentPage, true);
+  }
+
+  function filterCategory(cat) { window.location = '/browse.html?category=' + encodeURIComponent(cat); }
+
+  function doHeroSearch() {
+    const q = document.getElementById('heroSearch').value.trim();
+    const city = document.getElementById('heroCity').value;
+    const params = new URLSearchParams();
+    if (q) params.set('q', q);
+    if (city !== 'All Cities') params.set('city', city);
+    document.getElementById('listings').scrollIntoView({ behavior:'smooth' });
+    setTimeout(async () => {
+      const grid = document.getElementById('listingsGrid');
+      grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px"><div class="spinner"></div></div>';
+      const data = await apiFetch('/api/listings?' + params);
+      grid.innerHTML = '';
+      data.listings.forEach(l => { const d=document.createElement('div');d.innerHTML=listingCardHTML(l);grid.appendChild(d.firstElementChild); });
+    }, 400);
+  }
+
+  function quickSearch(cat) { window.location = '/browse.html?category=' + encodeURIComponent(cat); }
+
+  function switchHiw(tab, btn) {
+    document.querySelectorAll('.hiw-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('hiw-seller').style.display = tab === 'seller' ? 'grid' : 'none';
+    document.getElementById('hiw-buyer').style.display  = tab === 'buyer'  ? 'grid' : 'none';
+  }
+
+  document.addEventListener('DOMContentLoaded', () => { loadListings(); });
+
+  function doSearch() {
+    const q = document.querySelector('.hero-search input')?.value || '';
+    const city = document.querySelector('.hero-search select')?.value || '';
+    const p = new URLSearchParams();
+    if (q) p.set('q', q);
+    if (city && city !== 'All Cities') p.set('city', city);
+    window.location = '/browse.html' + (p.toString() ? '?' + p.toString() : '');
+  }
+  async function loadLiveStats() {
+    try {
+      const s = await apiFetch('/api/stats');
+      const el = document.querySelectorAll('.hero-stat-num');
+      if (el[0]) el[0].textContent = s.active_listings + '+';
+      if (el[1]) el[1].textContent = '₹' + (s.total_value/10000000).toFixed(1) + 'Cr+';
+      if (el[2]) el[2].textContent = s.cities + '+';
+    } catch(e) {}
+  }
+  async function loadCategoryCounts() {
+    try {
+      const d = await apiFetch('/api/listings?limit=500');
+      const counts = {};
+      d.listings.forEach(l => { counts[l.category] = (counts[l.category]||0) + 1; });
+      document.querySelectorAll('.cat-count[data-cat]').forEach(el => {
+        const n = counts[el.dataset.cat] || 0;
+        el.textContent = n === 1 ? '1 listing' : `${n} listings`;
+      });
+    } catch(e) {}
+  }
+  document.addEventListener('DOMContentLoaded', () => { loadLiveStats(); loadCategoryCounts(); });
+</script>
+</body>
+</html>
